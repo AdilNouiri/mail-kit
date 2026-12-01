@@ -39,6 +39,10 @@ function tooLarge(limit: number): StudioError {
   );
 }
 
+function incompleteBody(): StudioError {
+  return new StudioError(400, "incomplete_body", "The request body ended early.");
+}
+
 /**
  * Runs before any route (06-api 6.3, section 8): the `Host` must be `127.0.0.1:<port>` or
  * `localhost:<port>` exactly, sent once, and the request target a path (else 421); a
@@ -78,6 +82,8 @@ export function guard(request: IncomingMessage, ctx: StudioContext): StudioError
  * Reads the request body as JSON, stopping with a 413 `StudioError` as soon as more than
  * `limit` bytes arrive (before the body is read whole), and a 400 when it is not JSON.
  * Past the limit nothing more is kept: the rest of the body is discarded as it arrives.
+ * A request destroyed before its `end` (the client gone, even before this call) is a 400
+ * `incomplete_body`, so the promise always settles.
  */
 export function readJsonBody(request: IncomingMessage, limit = MAX_BODY_BYTES): Promise<unknown> {
   const declared = declaredLength(request);
@@ -85,6 +91,7 @@ export function readJsonBody(request: IncomingMessage, limit = MAX_BODY_BYTES): 
     request.resume();
     return Promise.reject(tooLarge(limit));
   }
+  if (request.destroyed) return Promise.reject(incompleteBody());
   return new Promise((resolveBody, rejectBody) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -92,7 +99,7 @@ export function readJsonBody(request: IncomingMessage, limit = MAX_BODY_BYTES): 
       request.off("data", onData);
       request.off("end", onEnd);
       request.off("error", onFailure);
-      request.off("close", onClose);
+      request.off("close", onFailure);
     };
     const onData = (chunk: Buffer): void => {
       size += chunk.length;
@@ -119,14 +126,11 @@ export function readJsonBody(request: IncomingMessage, limit = MAX_BODY_BYTES): 
     };
     const onFailure = (): void => {
       stop();
-      rejectBody(new StudioError(400, "incomplete_body", "The request body ended early."));
-    };
-    const onClose = (): void => {
-      if (!request.complete) onFailure();
+      rejectBody(incompleteBody());
     };
     request.on("data", onData);
     request.on("end", onEnd);
     request.on("error", onFailure);
-    request.on("close", onClose);
+    request.on("close", onFailure);
   });
 }

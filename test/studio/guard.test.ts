@@ -1,10 +1,13 @@
-import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
+import { once } from "node:events";
+import { request as httpRequest, type IncomingHttpHeaders, type IncomingMessage } from "node:http";
 import { connect } from "node:net";
+import { PassThrough } from "node:stream";
+import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { MAX_BODY_BYTES } from "../../studio/guard.ts";
+import { MAX_BODY_BYTES, readJsonBody } from "../../studio/guard.ts";
 import { registry } from "../../studio/routes/index.ts";
 import { type RunningStudio, startStudio } from "../../studio/server.ts";
-import { jsonResponse, type Route } from "../../studio/types.ts";
+import { jsonResponse, type Route, StudioError } from "../../studio/types.ts";
 import { missingScanRoot, send } from "./helpers.ts";
 
 let calls = 0;
@@ -30,7 +33,34 @@ function writeRoute(method: Route["method"]): Route {
   };
 }
 
-const routes = registry([[read, writeRoute("POST"), writeRoute("PUT"), writeRoute("DELETE")]]);
+let reportOutcome: (code: string) => void = () => {};
+
+function nextOutcome(): Promise<string> {
+  return new Promise((resolveOutcome) => {
+    reportOutcome = resolveOutcome;
+  });
+}
+
+/** Reads its body only after `:ms` milliseconds, then reports how the read ended. */
+const slow: Route = {
+  method: "PUT",
+  path: "/slow/:ms",
+  handle: async (request) => {
+    await delay(Number(request.params.ms));
+    try {
+      await request.json();
+      reportOutcome("read");
+    } catch (error) {
+      reportOutcome(error instanceof StudioError ? error.code : "other");
+      throw error;
+    }
+    return jsonResponse(200, {});
+  },
+};
+
+const routes = registry([
+  [read, writeRoute("POST"), writeRoute("PUT"), writeRoute("DELETE"), slow],
+]);
 
 interface RawAnswer {
   readonly status: number;
@@ -315,11 +345,50 @@ describe("F10.1 studio request guard", () => {
       origin,
       "content-type": "application/json",
     };
-    const response = await sendChunked(port, headers, 513 * 1024);
-    expect(response.status).toBe(413);
-    expect(errorCode(response.body)).toBe("body_too_large");
+    for (const total of [513 * 1024, 8 * 1024 * 1024]) {
+      const response = await sendChunked(port, headers, total);
+      expect(response.status, String(total)).toBe(413);
+      expect(errorCode(response.body)).toBe("body_too_large");
+    }
     const after = await send(port, { path: "/probe" });
     expect(after.status).toBe(200);
+  });
+
+  it("F10.1 rejects past the limit before the body ends, then keeps nothing of it", async () => {
+    const stream = new PassThrough();
+    const request = Object.assign(stream, { headers: {}, complete: false });
+    const result = readJsonBody(request as unknown as IncomingMessage, 1024).catch(
+      (error: unknown) => (error instanceof StudioError ? error.code : "other"),
+    );
+    stream.write(Buffer.alloc(1025, 0x20));
+    expect(await result).toBe("body_too_large");
+    expect(stream.listenerCount("data")).toBe(0);
+    for (let index = 0; index < 128; index++) stream.write(Buffer.alloc(64 * 1024, 0x20));
+    stream.end();
+    await once(stream, "end");
+    expect(stream.readableLength).toBe(0);
+  });
+
+  it("D4 answers 400 incomplete_body when the client leaves mid-body, even before the read", async () => {
+    for (const ms of [0, 300]) {
+      const seen = nextOutcome();
+      const socket = connect(port, "127.0.0.1");
+      await once(socket, "connect");
+      socket.write(
+        `PUT /slow/${ms} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: ${origin}\r\n` +
+          'Content-Type: application/json\r\nContent-Length: 100\r\n\r\n{"a":',
+      );
+      await delay(20);
+      socket.destroy();
+      expect(await seen, `${ms} ms`).toBe("incomplete_body");
+    }
+  });
+
+  it("D3 treats HEAD as a write: no Origin is a 403", async () => {
+    const bare = await send(port, { method: "HEAD", path: "/probe", headers: { origin: null } });
+    expect(bare.status).toBe(403);
+    const own = await send(port, { method: "HEAD", path: "/probe" });
+    expect(own.status).toBe(405);
   });
 
   it("answers 400 to a body that is not JSON or not UTF-8", async () => {
