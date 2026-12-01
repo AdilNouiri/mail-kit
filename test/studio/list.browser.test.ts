@@ -4,7 +4,7 @@ import { findBrowser } from "../../scripts/preview.ts";
 import type { TemplatesData } from "../../studio/types.ts";
 import { startTestStudio, type TestStudio } from "./helpers.ts";
 
-// T20 builds templatesData in parallel: its module is replaced here by a stub (T22 decisions).
+// templatesData is replaced by a stub that serves fixed data for the page.
 const data: TemplatesData = vi.hoisted(() => ({
   projects: [
     {

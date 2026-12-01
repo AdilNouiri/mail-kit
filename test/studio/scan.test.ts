@@ -30,7 +30,7 @@ async function makeRepo(
 
 const consumerFiles: Record<string, string> = {
   "package.json": JSON.stringify({
-    dependencies: { "mail-kit": "github:AdilNouiri/mail-kit#v0.1.2" },
+    dependencies: { "mail-kit": "github:example-owner/mail-kit#v0.1.2" },
   }),
   "src/auth.ts": [
     'import { magicLink, welcomeNote as welcome } from "mail-kit/templates/majordome";',
@@ -108,7 +108,7 @@ describe("scan", () => {
     const consumer = result.consumers[0];
     expect(consumer?.name).toBe("consumer");
     expect(consumer?.packageJson).toBe("package.json");
-    expect(consumer?.version).toBe("github:AdilNouiri/mail-kit#v0.1.2");
+    expect(consumer?.version).toBe("github:example-owner/mail-kit#v0.1.2");
     expect(consumer?.tag).toBe("v0.1.2");
     expect(consumer?.imports).toEqual([
       { project: "majordome", names: ["magicLink", "welcomeNote"], file: "src/auth.ts", line: 1 },

@@ -403,9 +403,16 @@ async function shipFrom(
     cwd: worktree,
     timeout: CHECK_TIMEOUT,
   });
+  // Both caches default to folders inside node_modules, a link to the owner's (F12.2).
   await step("test", {
     file: ctx.node,
-    args: ["node_modules/vitest/vitest.mjs", "run", "test/templates.test.ts"],
+    args: [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--cache=false",
+      "--fsModuleCache=false",
+      "test/templates.test.ts",
+    ],
     cwd: worktree,
     timeout: CHECK_TIMEOUT,
   });

@@ -158,7 +158,7 @@ export interface Consumer {
   readonly path: string;
   /** Relative path of the `package.json` that depends on `mail-kit`. */
   readonly packageJson: string;
-  /** The dependency as written, such as `github:AdilNouiri/mail-kit#v0.1.2`. */
+  /** The dependency as written, such as `github:example-owner/mail-kit#v0.1.2`. */
   readonly version: string;
   /** The tag it installs (`v0.1.2`), or null when the spec names none. */
   readonly tag: string | null;
