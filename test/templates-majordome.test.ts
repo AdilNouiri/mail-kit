@@ -49,6 +49,7 @@ describe("F9.9 Majordome's mails seeded", () => {
       .map((f) => f.replace(/\.json$/, ""))
       .sort();
     expect(loaded.map((f) => f.template).sort()).toEqual(ids);
+    for (const fixture of loaded) expect(fixture.cases.length).toBeGreaterThan(0);
     expect([...byId.keys()].sort()).toEqual(ids);
   });
 
