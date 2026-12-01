@@ -1,4 +1,5 @@
 export { renderMail } from "./render-mail.ts";
+export { renderTemplate } from "./render-template.ts";
 export { renderText } from "./text.ts";
 export { defineTheme } from "./theme.ts";
 export type {
@@ -24,6 +25,9 @@ export type {
   RichText,
   SampleName,
   Samples,
+  Template,
+  TemplateBlock,
+  TemplateVariable,
   Theme,
   ThemeColors,
   ThemeDarkColors,

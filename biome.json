@@ -2,8 +2,18 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!spec", "!assets", "!package-lock.json", "!**/*.md"]
+    "includes": [
+      "**",
+      "!spec",
+      "!assets",
+      "!package-lock.json",
+      "!**/*.md",
+      "!templates",
+      "!studio/public/studio.css",
+      "!studio/styles/theme.css"
+    ]
   },
+  "css": { "parser": { "tailwindDirectives": true } },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "linter": {
     "enabled": true,
@@ -13,6 +23,10 @@
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "overrides": [
+    {
+      "includes": ["src/templates/**"],
+      "formatter": { "enabled": false }
+    },
     {
       "includes": ["src/**"],
       "linter": {
