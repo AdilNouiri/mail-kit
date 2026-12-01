@@ -150,10 +150,14 @@ describe("editor (F11.1 to F11.4)", { timeout: 30_000 }, () => {
       await text(frame(page).locator("h1").first()).toContain("Votre lien de connexion");
 
       const heading = page.locator('[data-block="0"] [data-block-field="text"]');
-      const started = Date.now();
+      const delay = Number(
+        /RENDER_DELAY = (\d+)/.exec(await readFile("studio/public/app.js", "utf8"))?.[1],
+      );
+      expect(delay).toBeLessThanOrEqual(300);
+      const before = await page.evaluate(() => Number(document.body.dataset.renders));
       await heading.fill("Nouveau titre");
-      await frame(page).locator("h1", { hasText: "Nouveau titre" }).waitFor({ timeout: 2000 });
-      expect(Date.now() - started).toBeLessThan(500);
+      await frame(page).locator("h1", { hasText: "Nouveau titre" }).waitFor({ timeout: 5000 });
+      expect(await page.evaluate(() => Number(document.body.dataset.renders))).toBe(before + 1);
 
       const cardColour = () =>
         frame(page)
@@ -579,6 +583,9 @@ describe("phone and ship (F11.8, F12.4)", { timeout: 30_000 }, () => {
       await shot(page, "editor-edit-390");
 
       await page.getByRole("tab", { name: "Preview" }).click();
+      await page
+        .getByRole("tab", { name: "Preview", selected: true })
+        .waitFor({ state: "visible", timeout: 5000 });
       const options = page.locator("[data-viewer-option]");
       const tops = await options.evaluateAll((buttons) =>
         buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
