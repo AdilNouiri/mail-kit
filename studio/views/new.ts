@@ -44,7 +44,7 @@ export function creatorPage(view: CreatorView): string {
   const copies = view.templates.map((template) => `${template.project}/${template.id}`);
   const start = values.start ?? (copies.length > 0 ? "copy" : "blank");
   const select = (id: string, label: string, body: string, extra = ""): string =>
-    `<select id="${id}" name="${id}" class="h-11 w-full sm:h-9${extra}" aria-label="${escapeAttribute(label)}">${body}</select>`;
+    `<select id="${id}" name="${id}" class="h-11 w-full text-base sm:h-9 sm:text-sm${extra}" aria-label="${escapeAttribute(label)}">${body}</select>`;
   const body = `${dataBlock({ page: "creator", templates: view.templates })}
 <h1 class="mb-6 text-2xl font-semibold tracking-tight">New template</h1>
 <form class="card" data-size="sm" id="creator" novalidate>
@@ -82,8 +82,8 @@ ${select("lang", "Language", `<option value="fr"${values.lang === "en" ? "" : " 
 <legend class="label mb-2">Start from</legend>
 <div role="radiogroup" class="grid gap-2">
 ${startOption("blank", "Blank", "", start === "blank")}
-${startOption("sample", "A sample mail", select("sample", "Sample mail", options(view.samples, values.sample), " bg-background font-mono sm:w-56"), start === "sample")}
-${copies.length > 0 ? startOption("copy", "A copy of a template", select("copy", "Template to copy", options(copies, values.copy), " bg-background font-mono sm:w-56"), start === "copy") : ""}
+${startOption("sample", "A sample mail", select("sample", "Sample mail", options(view.samples, values.sample), " select bg-background font-mono sm:w-56"), start === "sample")}
+${copies.length > 0 ? startOption("copy", "A copy of a template", select("copy", "Template to copy", options(copies, values.copy), " select bg-background font-mono sm:w-56"), start === "copy") : ""}
 </div>
 </fieldset>
 </section>

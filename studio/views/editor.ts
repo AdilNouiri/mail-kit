@@ -69,7 +69,7 @@ function dialogs(id: string): string {
 <dialog id="delete-dialog" class="dialog" aria-labelledby="delete-title">
 <div class="card w-full max-w-md">
 <header><h2 id="delete-title">Delete this template</h2><p>Type <span class="font-mono">${escapeHtml(id)}</span> to delete its file.</p></header>
-<section class="grid gap-2"><label for="delete-confirm" class="label">Template id</label><input id="delete-confirm" type="text" class="h-11 font-mono sm:h-9" autocapitalize="off" spellcheck="false"><p class="hidden text-sm text-destructive" id="delete-error"></p></section>
+<section class="grid gap-2"><label for="delete-confirm" class="label">Template id</label><input id="delete-confirm" type="text" class="input h-11 font-mono sm:h-9" autocapitalize="off" spellcheck="false"><p class="hidden text-sm text-destructive" id="delete-error"></p></section>
 <footer class="gap-2"><button type="button" class="btn" data-variant="outline" data-close>Cancel</button><button type="button" class="btn" data-variant="destructive" data-action="delete-apply" disabled>Delete</button></footer>
 </div>
 </dialog>
@@ -89,7 +89,7 @@ export function editorPage(view: EditorView): string {
     `<button type="button" class="btn ${extra}" data-action="save" disabled>Save</button>`;
   const moreMenu = `<div class="dropdown-menu" data-menu>
 <button type="button" class="btn size-11 sm:size-9" data-variant="ghost" aria-label="More actions: Ship, rename, delete" aria-haspopup="menu" aria-expanded="false">${svg("more")}</button>
-<div data-popover aria-hidden="true" class="right-0 min-w-44">
+<div data-popover aria-hidden="true" class="right-0 left-auto min-w-44">
 <div role="menu">
 <button type="button" role="menuitem" class="sm:hidden" data-action="ship">Ship…</button>
 <button type="button" role="menuitem" data-action="rename">Rename…</button>

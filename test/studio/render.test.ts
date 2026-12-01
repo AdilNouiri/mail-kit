@@ -10,44 +10,6 @@ import {
 } from "../../studio/routes/render.ts";
 import type { StudioContext, StudioRequest } from "../../studio/types.ts";
 
-// Until T18 lands, `renderTemplate` is a stub: this fallback (section 4.5's steps on
-// `renderMail`) runs only while the real one throws "not implemented yet".
-vi.mock("../../src/render-template.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/render-template.ts")>();
-  const { renderMail } = await import("../../src/render-mail.ts");
-  const fill = (value: unknown, values: Readonly<Record<string, string>>): unknown => {
-    if (typeof value === "string") {
-      return value.replace(/\{\{([a-zA-Z][a-zA-Z0-9]{0,39})\}\}/g, (match, name: string) =>
-        Object.hasOwn(values, name) ? (values[name] as string) : match,
-      );
-    }
-    if (Array.isArray(value)) return value.map((item) => fill(item, values));
-    if (typeof value === "object" && value !== null) {
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, values)]));
-    }
-    return value;
-  };
-  return {
-    renderTemplate: (
-      theme: Parameters<typeof actual.renderTemplate>[0],
-      template: Template,
-      values: Readonly<Record<string, string>>,
-    ) => {
-      try {
-        return actual.renderTemplate(theme, template, values);
-      } catch (error) {
-        if (!(error instanceof Error) || !/not implemented yet/.test(error.message)) throw error;
-        const blocks = template.blocks
-          .filter((block) => !(block.when !== undefined && values[block.when] === ""))
-          .map(({ when: _when, ...block }) => fill(block, values));
-        const { variables: _v, blocks: _b, id: _i, project: _p, name: _n, ...rest } = template;
-        const { theme: _t, lang: _l, description: _d, ...content } = rest;
-        return renderMail(theme, { ...(fill(content, values) as object), blocks } as never);
-      }
-    },
-  };
-});
-
 const url = "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234";
 
 function template(overrides: Partial<Template> = {}): Template {

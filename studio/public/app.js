@@ -210,6 +210,7 @@ function startEditor(data) {
   let hash = data.hash;
   let dirty = hash === null;
   let saving = false;
+  let revision = 0;
   let leaving = false;
   let renderErrors = [];
   let saveErrors = [];
@@ -250,6 +251,7 @@ function startEditor(data) {
   const scheduleRender = debounce(render, RENDER_DELAY);
 
   const changed = () => {
+    revision += 1;
     dirty = true;
     saveErrors = [];
     syncVariables();
@@ -334,7 +336,7 @@ function startEditor(data) {
       };
       const textField = h("input", {
         type: "text",
-        class: "h-11 min-w-0 flex-1 sm:h-9",
+        class: "input h-11 min-w-0 flex-1 sm:h-9",
         "aria-label": `Run ${runIndex + 1} text`,
         value: textOf(),
         oninput: (event) => setText(event.target.value),
@@ -342,7 +344,7 @@ function startEditor(data) {
       const kindSelect = h(
         "select",
         {
-          class: "h-11 w-24 sm:h-9",
+          class: "select h-11 w-24 text-base sm:h-9 sm:text-sm",
           "aria-label": `Run ${runIndex + 1} kind`,
           value: kind,
           onchange: (event) => {
@@ -384,7 +386,7 @@ function startEditor(data) {
           ? h("input", {
               type: "text",
               inputmode: "url",
-              class: "h-11 w-full sm:h-9",
+              class: "input h-11 w-full sm:h-9",
               placeholder: "https://",
               "aria-label": `Run ${runIndex + 1} URL`,
               value: run.url,
@@ -498,13 +500,14 @@ function startEditor(data) {
       "select",
       {
         id,
-        class: "h-11 w-full sm:h-9",
+        class: "h-11 w-full text-base sm:h-9 sm:text-sm",
         "data-block-field": "when",
         "data-when": "",
         value: block.when ?? "",
         onchange: () => {
           if (select.value === "") delete block.when;
           else block.when = select.value;
+          renderBlocks();
           changed();
         },
       },
@@ -551,7 +554,7 @@ function startEditor(data) {
       ),
       h(
         "div",
-        { "data-popover": "", "aria-hidden": "true", class: "right-0 min-w-36" },
+        { "data-popover": "", "aria-hidden": "true", class: "right-0 left-auto min-w-36" },
         h(
           "div",
           { role: "menu" },
@@ -703,7 +706,7 @@ function startEditor(data) {
         const sample = h("input", {
           id,
           type: "text",
-          class: "h-11 min-w-0 flex-1 sm:h-9",
+          class: "input h-11 min-w-0 flex-1 sm:h-9",
           value: variable.sample,
           placeholder: "Sample value",
           oninput: () => {
@@ -917,11 +920,13 @@ function startEditor(data) {
     saving = true;
     updateSave();
     const body = hash === null ? { template: state } : { template: state, hash };
+    const sent = revision;
     const result = await requestJson("PUT", path, body);
     saving = false;
     if (result.ok) {
       hash = result.data.hash;
-      dirty = false;
+      // An edit made while the save was on its way is not on disk yet.
+      dirty = revision !== sent;
       showNotice(null);
       document.getElementById("unsaved-badge")?.remove();
       if (location.search) history.replaceState(null, "", location.pathname);

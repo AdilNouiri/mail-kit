@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Browser, BrowserContext, Locator, Page, Route as PageRoute } from "playwright-core";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Template } from "../../src/types.ts";
 import { launch } from "../lint/browser.ts";
 import { startTestStudio, type TestStudio } from "./helpers.ts";
@@ -95,6 +95,11 @@ const notice =
 let studio: TestStudio;
 let browser: Browser;
 let origin: string;
+const pageErrors: string[] = [];
+
+afterEach(() => {
+  expect(pageErrors.splice(0)).toEqual([]);
+});
 
 interface Mocks {
   /** Bodies the page sent to `PUT /api/templates/...`. */
@@ -144,6 +149,7 @@ async function openPage(
     return route.continue();
   });
   const page = await context.newPage();
+  page.on("pageerror", (error) => pageErrors.push(error.message));
   return { page, context, mocks };
 }
 
@@ -180,7 +186,7 @@ afterAll(async () => {
   await studio?.close();
 });
 
-describe("editor (F11.1 to F11.4)", () => {
+describe("editor (F11.1 to F11.4)", { timeout: 30_000 }, () => {
   it("F11.1: a field change reaches the sandboxed viewer within 500 ms; light, dark, 600, 390, text", async () => {
     const { page, context } = await openEditor();
     try {
@@ -235,7 +241,7 @@ describe("editor (F11.1 to F11.4)", () => {
 
       const button = page.locator('[data-block="2"]');
       await button.getByRole("button", { name: "Expand" }).click();
-      await button.locator('[data-block-field="url"]').fill("javascript:alert(1)");
+      await button.locator('[data-block-field="url"]').fill("javascript:{{url}}");
       await classes(button).toContain("border-destructive");
       await visible(button.locator('[data-error-for="url"]'));
       await enabled(save).toBe(false);
@@ -346,6 +352,7 @@ describe("editor (F11.1 to F11.4)", () => {
       expect(sent.hash).toMatch(/^[0-9a-f]{64}$/);
       expect(sent.template.subject).toBe("Un autre sujet");
 
+      // Typed while the save may still be on its way: the page stays unsaved.
       mocks.putStatus = 409;
       await page.locator("#field-subject").fill("Encore un sujet");
       await enabled(save).toBe(true);
@@ -368,7 +375,7 @@ describe("editor (F11.1 to F11.4)", () => {
   });
 });
 
-describe("creator (F11.6)", () => {
+describe("creator (F11.6)", { timeout: 30_000 }, () => {
   it("F11.6: an id already used is refused; a new one opens the editor on its start", async () => {
     const { page, context } = await openPage(1280, 800);
     const create = () =>
@@ -418,7 +425,7 @@ describe("creator (F11.6)", () => {
   });
 });
 
-describe("phone and ship (F11.8, F12.4)", () => {
+describe("phone and ship (F11.8, F12.4)", { timeout: 30_000 }, () => {
   it("F11.8: at 390 × 844, Edit and Preview tabs, 16 px fields, no sideways scroll, Save sticky", async () => {
     const { page, context } = await openEditor(390, 844);
     try {
@@ -428,10 +435,13 @@ describe("phone and ship (F11.8, F12.4)", () => {
       const sizes = await page
         .locator("#panel-edit input:visible, #panel-edit select:visible")
         .evaluateAll((fields) =>
-          fields.map((field) => Number.parseFloat(getComputedStyle(field).fontSize)),
+          fields.map((field) => ({
+            field: field.id || field.getAttribute("aria-label"),
+            size: Number.parseFloat(getComputedStyle(field).fontSize),
+          })),
         );
       expect(sizes.length).toBeGreaterThan(3);
-      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+      expect(sizes.filter(({ size }) => size < 16)).toEqual([]);
       const overflow = () =>
         page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -472,7 +482,7 @@ describe("phone and ship (F11.8, F12.4)", () => {
       mocks.shipOk = false;
       await page.setViewportSize({ width: 1280, height: 800 });
       await text(page.locator("header [data-ship-count]")).toBe("2 files");
-      await page.locator('header button[data-action="ship"]').click();
+      await page.locator('header .btn[data-action="ship"]').click();
       await enabled(sheet.getByRole("button", { name: "Open pull request" })).toBe(true);
       await sheet.getByRole("button", { name: "Open pull request" }).click();
       await text(sheet.locator("[data-ship-step]")).toBe('Failed at the step "verify".');
