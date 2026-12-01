@@ -401,6 +401,11 @@ describe("path rules of section 8", () => {
       expect(error.status).toBe(400);
       expect(error.code).toBe("invalid_path");
       expect(await fs.readdir(elsewhere)).toEqual([]);
+      await writeFile(
+        join(elsewhere, "new-mail.json"),
+        fileText(template("new-mail", { project: "linked" })),
+      );
+      expect((await listTemplates(ctx)).map((stored) => stored.project)).not.toContain("linked");
     } finally {
       await unlink(join(repository.root, "templates/linked"));
       await rm(elsewhere, { recursive: true, force: true });
@@ -449,18 +454,20 @@ describe("path rules of section 8", () => {
       await symlink(join(elsewhere, "templates"), templatesDir);
       const outsideFile = join(elsewhere, "templates/acme/welcome-mail.json");
       for (const attempt of [
-        readTemplate(ctx, "acme", "welcome-mail"),
-        writeTemplate(
-          ctx,
-          "acme",
-          "welcome-mail",
-          template("welcome-mail", { name: "Changed" }),
-          sha256(welcomeBytes),
-        ),
-        writeTemplate(ctx, "acme", "new-mail", template("new-mail"), undefined),
-        deleteTemplate(ctx, "acme", "welcome-mail", sha256(welcomeBytes)),
+        () => readTemplate(ctx, "acme", "welcome-mail"),
+        () =>
+          writeTemplate(
+            ctx,
+            "acme",
+            "welcome-mail",
+            template("welcome-mail", { name: "Changed" }),
+            sha256(welcomeBytes),
+          ),
+        () => writeTemplate(ctx, "acme", "new-mail", template("new-mail"), undefined),
+        () => deleteTemplate(ctx, "acme", "welcome-mail", sha256(welcomeBytes)),
+        () => listTemplates(ctx),
       ]) {
-        const error = await refusal(attempt);
+        const error = await refusal(attempt());
         expect(error.status).toBe(400);
         expect(error.code).toBe("invalid_path");
       }

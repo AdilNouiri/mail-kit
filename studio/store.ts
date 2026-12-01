@@ -121,12 +121,16 @@ function parseStored(path: string, bytes: Buffer): Template {
 
 /**
  * Every `templates/<project>/<id>.json`, sorted by project then id. A file that fails
- * `checkTemplate` throws a 500 `invalid_template` naming it.
+ * `checkTemplate` throws a 500 `invalid_template` naming it. A linked `templates/` throws
+ * 400 `invalid_path`; a linked project folder or file is skipped (a `Dirent` is not followed).
  */
 export async function listTemplates(ctx: StoreContext): Promise<StoredTemplate[]> {
   const templatesDir = resolve(ctx.root, "templates");
   let projects: string[];
   try {
+    if (!(await lstat(templatesDir)).isDirectory()) {
+      throw new StudioError(400, "invalid_path", "templates/ is not a plain directory path.");
+    }
     projects = (await readdir(templatesDir, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
