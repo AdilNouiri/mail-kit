@@ -37,6 +37,17 @@ the reference; read `spec/README.md` first.
   consumer never writes one.
 - No paid service: Resend's free plan covers the test sends (M2).
 
+## Rules of the studio (`studio/`)
+
+- Local only: it binds `127.0.0.1`, uses `node:http` and no server framework, and runs git
+  and gh through `execFile` with argument arrays.
+- It writes only `templates/` and `src/templates/`.
+- Pages use Basecoat classes and Tailwind utilities, no hand-written component CSS;
+  `studio/public/studio.css` is built and git-ignored.
+- `node scripts/build-templates.ts --verify` (part of `npm run check`) fails when
+  `src/templates/` does not match `templates/`; run `npm run build-templates` after a
+  template change.
+
 ## Tests and data
 
 - Test data: the samples of `src/samples.ts`, `example.com` addresses and fictitious

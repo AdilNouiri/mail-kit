@@ -3,6 +3,20 @@
 Every tag `v<major>.<minor>.<patch>` is listed here. A breaking change bumps the major and
 gives the migration; each release records which mail clients were checked (F8.6).
 
+## 0.2.0
+
+Templates and the studio. Additions only; no breaking change.
+
+- `renderTemplate(theme, template, values)` and the `Template`, `TemplateBlock` and
+  `TemplateVariable` types (F9).
+- `mail-kit/templates/<project>` exports each project's templates; the registry ships
+  `example` and Majordome's 10 mails (`majordome`) (F9, F12).
+- `npm run build-templates` (and `--verify`) compiles `templates/` into `src/templates/`.
+- `npm run studio`: a local editor to preview, edit and ship templates as a pull request
+  (F10, F11).
+- Mail clients: the six `.eml` files are rewritten for the new version stamp; no new
+  client check.
+
 ## 0.1.2
 
 Input hardening, plain fixes and release checks. The stricter checks below can break only a
