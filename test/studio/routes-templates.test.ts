@@ -22,30 +22,6 @@ function send(port: number, raw: RawRequest): Promise<RawResponse> {
   return sendRaw(port, { ...raw, body, headers });
 }
 
-// T17b builds readJsonBody in parallel: the real one runs once it exists; until then (its
-// 501) the body is read and parsed here.
-vi.mock("../../studio/guard.ts", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../studio/guard.ts")>();
-  const { StudioError } = await import("../../studio/types.ts");
-  return {
-    ...real,
-    readJsonBody: async (request: import("node:http").IncomingMessage, limit?: number) => {
-      try {
-        return await real.readJsonBody(request, limit);
-      } catch (error) {
-        if (!(error instanceof StudioError) || error.status !== 501) throw error;
-        const chunks: Buffer[] = [];
-        for await (const chunk of request) chunks.push(chunk as Buffer);
-        try {
-          return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
-        } catch {
-          throw new StudioError(400, "invalid_json", "The body is not JSON.");
-        }
-      }
-    },
-  };
-});
-
 // A spy over the real scan: tests count its runs and give one run a consumer.
 vi.mock("../../studio/scan.ts", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../studio/scan.ts")>();

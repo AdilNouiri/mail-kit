@@ -15,7 +15,7 @@ import {
   writeTemplate,
 } from "../../studio/store.ts";
 import { type StoreContext, StudioError } from "../../studio/types.ts";
-import { makeRepository, type TempRepository, testEnv } from "./helpers.ts";
+import { git, makeRepository, type TempRepository, testEnv } from "./helpers.ts";
 
 // Every fs call goes through a spy, so a refused path proves it touched no file.
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -276,6 +276,55 @@ describe("F11.5 save writes the file", () => {
     await refusal(writeTemplate(ctx, "acme", "new-mail", template("new-mail"), undefined));
     expect(await changedTemplateFiles()).toEqual([]);
   });
+
+  it("puts the previous file back and rebuilds its module when the build throws", async () => {
+    await buildTemplates({ root: repository.root, verify: false });
+    const modulePath = join(repository.root, "src/templates/acme.ts");
+    const moduleBytes = await readFile(modulePath);
+    const real = await vi.importActual<typeof import("../../scripts/build-templates.ts")>(
+      "../../scripts/build-templates.ts",
+    );
+    const update = (): Promise<{ hash: string }> =>
+      writeTemplate(
+        ctx,
+        "acme",
+        "welcome-mail",
+        template("welcome-mail", { name: "Changed" }),
+        sha256(welcomeBytes),
+      );
+
+    vi.mocked(buildTemplates).mockRejectedValueOnce(new Error("disk full"));
+    await expect(update()).rejects.toThrow("disk full");
+    expect(await readFile(join(repository.root, "templates/acme/welcome-mail.json"))).toEqual(
+      welcomeBytes,
+    );
+    expect(await readFile(modulePath)).toEqual(moduleBytes);
+
+    // The build wrote the module from the refused file, then failed.
+    vi.mocked(buildTemplates).mockImplementationOnce(async (options) => {
+      await real.buildTemplates(options);
+      throw new Error("disk full");
+    });
+    await expect(update()).rejects.toThrow("disk full");
+    expect(await readFile(join(repository.root, "templates/acme/welcome-mail.json"))).toEqual(
+      welcomeBytes,
+    );
+    expect(await readFile(modulePath)).toEqual(moduleBytes);
+    const verified = await real.buildTemplates({ root: repository.root, verify: true });
+    expect(verified.errors).toEqual([]);
+    expect(verified.modules.filter((module) => module.status === "stale")).toEqual([]);
+  });
+
+  it("rethrows the build's error when the second build fails too", async () => {
+    vi.mocked(buildTemplates)
+      .mockRejectedValueOnce(new Error("disk full"))
+      .mockRejectedValueOnce(new Error("still full"));
+    await expect(
+      writeTemplate(ctx, "acme", "new-mail", template("new-mail"), undefined),
+    ).rejects.toThrow("disk full");
+    expect(vi.mocked(buildTemplates)).toHaveBeenCalledTimes(2);
+    expect(await changedTemplateFiles()).toEqual([]);
+  });
 });
 
 describe("path rules of section 8", () => {
@@ -357,6 +406,76 @@ describe("path rules of section 8", () => {
       await rm(elsewhere, { recursive: true, force: true });
     }
   });
+
+  it("refuses a template file that is a symbolic link out of templates/", async () => {
+    const elsewhere = await mkdtemp(join(tmpdir(), "mail-kit-store-elsewhere-"));
+    const target = join(elsewhere, "target.json");
+    const link = join(repository.root, "templates/acme/linked-mail.json");
+    try {
+      await writeFile(target, fileText(template("linked-mail")));
+      await symlink(target, link);
+      const targetHash = sha256(await readFile(target));
+      for (const attempt of [
+        readTemplate(ctx, "acme", "linked-mail"),
+        writeTemplate(
+          ctx,
+          "acme",
+          "linked-mail",
+          template("linked-mail", { name: "Changed" }),
+          targetHash,
+        ),
+        deleteTemplate(ctx, "acme", "linked-mail", targetHash),
+      ]) {
+        const error = await refusal(attempt);
+        expect(error.status).toBe(400);
+        expect(error.code).toBe("invalid_path");
+      }
+      expect(await readFile(target, "utf8")).toBe(fileText(template("linked-mail")));
+      expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
+      expect((await listTemplates(ctx)).map((stored) => stored.path)).not.toContain(
+        "templates/acme/linked-mail.json",
+      );
+    } finally {
+      await unlink(link).catch(() => undefined);
+      await rm(elsewhere, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses every template path when templates/ itself is a symbolic link", async () => {
+    const elsewhere = await mkdtemp(join(tmpdir(), "mail-kit-store-elsewhere-"));
+    const templatesDir = join(repository.root, "templates");
+    try {
+      await fs.rename(templatesDir, join(elsewhere, "templates"));
+      await symlink(join(elsewhere, "templates"), templatesDir);
+      const outsideFile = join(elsewhere, "templates/acme/welcome-mail.json");
+      for (const attempt of [
+        readTemplate(ctx, "acme", "welcome-mail"),
+        writeTemplate(
+          ctx,
+          "acme",
+          "welcome-mail",
+          template("welcome-mail", { name: "Changed" }),
+          sha256(welcomeBytes),
+        ),
+        writeTemplate(ctx, "acme", "new-mail", template("new-mail"), undefined),
+        deleteTemplate(ctx, "acme", "welcome-mail", sha256(welcomeBytes)),
+      ]) {
+        const error = await refusal(attempt);
+        expect(error.status).toBe(400);
+        expect(error.code).toBe("invalid_path");
+      }
+      expect(await readFile(outsideFile)).toEqual(welcomeBytes);
+      expect((await fs.readdir(join(elsewhere, "templates/acme"))).sort()).toEqual([
+        "reset-password.json",
+        "welcome-mail.json",
+      ]);
+      expect(vi.mocked(buildTemplates)).not.toHaveBeenCalled();
+    } finally {
+      await unlink(templatesDir).catch(() => undefined);
+      await fs.rename(join(elsewhere, "templates"), templatesDir).catch(() => undefined);
+      await rm(elsewhere, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("delete", () => {
@@ -407,5 +526,37 @@ describe("changed files", () => {
       "templates/acme/zeta.json",
       "templates/beta/hello.json",
     ]);
+  });
+
+  it("counts every template file as changed in a repository without a commit", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "mail-kit-store-unborn-"));
+    try {
+      await git(dir, ["init", "--quiet", "--initial-branch=main"]);
+      await fs.mkdir(join(dir, "templates/acme"), { recursive: true });
+      await fs.mkdir(join(dir, "src/templates"), { recursive: true });
+      await writeFile(join(dir, "templates/acme/staged.json"), "{}\n");
+      await writeFile(join(dir, "templates/acme/untracked.json"), "{}\n");
+      await writeFile(join(dir, "src/templates/acme.ts"), "export {};\n");
+      await writeFile(join(dir, "outside.json"), "{}\n");
+      await git(dir, ["add", "templates/acme/staged.json", "outside.json"]);
+      expect(await changedFiles({ ...ctx, root: dir })).toEqual([
+        "src/templates/acme.ts",
+        "templates/acme/staged.json",
+        "templates/acme/untracked.json",
+      ]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("still fails outside a git repository", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "mail-kit-store-no-git-"));
+    try {
+      await expect(
+        changedFiles({ ...ctx, root: dir, env: testEnv({ GIT_CEILING_DIRECTORIES: tmpdir() }) }),
+      ).rejects.toThrow();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

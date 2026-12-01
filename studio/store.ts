@@ -266,6 +266,7 @@ async function rebuild(
     errors = (await buildTemplates({ root: ctx.root, project, verify: false })).errors;
   } catch (error) {
     await restore(located, previous);
+    await buildTemplates({ root: ctx.root, project, verify: false }).catch(() => undefined);
     throw error;
   }
   if (errors.length === 0) return;
@@ -349,18 +350,34 @@ function splitNul(output: string): string[] {
   return output.split("\0").filter((path) => path !== "");
 }
 
+type GitOptions = { cwd: string; env: StoreContext["env"]; maxBuffer: number };
+
+/** False in a repository without a commit; `rev-parse --verify --quiet` exits 1 only then. */
+async function hasHead(ctx: StoreContext, options: GitOptions): Promise<boolean> {
+  try {
+    await run(ctx.git, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], options);
+    return true;
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 1) return false;
+    throw error;
+  }
+}
+
 /**
  * The files under `templates/` and `src/templates/` that differ from `HEAD`: modified,
- * added, deleted or untracked, relative to the root, sorted. `GET /api/ship` and the
- * "changed" badge (F10.2) both read it.
+ * added, deleted or untracked, relative to the root, sorted. Without a commit, every file
+ * there counts as changed. `GET /api/ship` and the "changed" badge (F10.2) both read it.
  */
 export async function changedFiles(ctx: StoreContext): Promise<string[]> {
-  const options = { cwd: ctx.root, env: ctx.env, maxBuffer: 16 * 1024 * 1024 };
+  const options: GitOptions = { cwd: ctx.root, env: ctx.env, maxBuffer: 16 * 1024 * 1024 };
   const scope = ["--", "templates", "src/templates"];
-  const [diff, untracked] = await Promise.all([
-    run(ctx.git, ["diff", "--name-only", "--no-renames", "-z", "HEAD", ...scope], options),
+  const listed = (await hasHead(ctx, options))
+    ? ["diff", "--name-only", "--no-renames", "--relative", "-z", "HEAD", ...scope]
+    : ["ls-files", "--cached", "-z", ...scope];
+  const [tracked, untracked] = await Promise.all([
+    run(ctx.git, listed, options),
     run(ctx.git, ["ls-files", "--others", "--exclude-standard", "-z", ...scope], options),
   ]);
-  const files = new Set([...splitNul(diff.stdout), ...splitNul(untracked.stdout)]);
+  const files = new Set([...splitNul(tracked.stdout), ...splitNul(untracked.stdout)]);
   return [...files].sort(compare);
 }
