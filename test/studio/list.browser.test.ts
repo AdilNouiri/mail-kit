@@ -62,11 +62,14 @@ const data: TemplatesData = vi.hoisted(() => ({
   otherSenders: [
     {
       name: "dream-studio",
-      path: "/example/ventures/dream-studio/package.json",
+      path: "/example/ventures/dream-studio",
       dependencies: ["resend", "nodemailer"],
     },
   ],
-  roots: [{ path: "/example/a/very/long/path/that/does/not/exist/anywhere", found: false }],
+  roots: [
+    { path: "/example", found: true },
+    { path: "/example/a/very/long/path/that/does/not/exist/anywhere", found: false },
+  ],
   warnings: [],
   scannedAt: "2026-12-01T09:30:00.000Z",
 }));
@@ -110,6 +113,30 @@ describe.skipIf(chromePath === null)("studio list page in a browser", () => {
     const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${studio.port}/`, { waitUntil: "load" });
     return { context, page };
+  }
+
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    it(`T27 ${width}: no consumer found on a project nobody uses; sender paths under their root`, async () => {
+      const { context, page } = await open(width, height, width < 640);
+      try {
+        const example = page.locator("[data-project='example'] header p");
+        expect(await example.textContent()).toBe("1 template · no consumer found");
+        expect(await example.isVisible()).toBe(true);
+        expect(await page.locator("[data-project='majordome'] header p").textContent()).toBe(
+          "2 templates",
+        );
+        const sender = page.locator("#other-senders .item p");
+        expect(await sender.textContent()).toBe("ventures/dream-studio");
+        expect(await page.locator("main").textContent()).not.toContain("/example/ventures");
+        const folder = process.env.MAIL_KIT_STUDIO_SHOTS;
+        if (folder) await page.screenshot({ path: `${folder}/list-${width}.png`, fullPage: true });
+      } finally {
+        await context.close();
+      }
+    });
   }
 
   for (const phone of phones) {

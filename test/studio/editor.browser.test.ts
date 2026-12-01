@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Browser, BrowserContext, Locator, Page, Route as PageRoute } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Template } from "../../src/types.ts";
+import { creatorPage } from "../../studio/views/new.ts";
 import { launch } from "../lint/browser.ts";
 import { startTestStudio, type TestStudio } from "./helpers.ts";
 
@@ -111,6 +112,22 @@ const count = (locator: Locator) => expect.poll(() => locator.count(), { timeout
 const classes = (locator: Locator) =>
   expect.poll(async () => (await locator.getAttribute("class")) ?? "", { timeout: 5000 });
 
+/** Proof screenshots, written only when `MAIL_KIT_STUDIO_SHOTS` names a folder. */
+async function shot(page: Page, name: string): Promise<void> {
+  const folder = process.env.MAIL_KIT_STUDIO_SHOTS;
+  if (folder) await page.screenshot({ path: join(folder, `${name}.png`) });
+}
+
+async function boxes(locator: Locator): Promise<{ name: string; width: number; height: number }[]> {
+  return locator.evaluateAll((elements) =>
+    elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      const name = element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
+      return { name, width: box.width, height: box.height };
+    }),
+  );
+}
+
 beforeAll(async () => {
   studio = await startTestStudio({
     files: { "templates/demo/magic-link.json": `${JSON.stringify(magicLink, null, 2)}\n` },
@@ -180,14 +197,17 @@ describe("editor (F11.1 to F11.4)", { timeout: 30_000 }, () => {
       const button = page.locator('[data-block="2"]');
       await button.getByRole("button", { name: "Expand" }).click();
       await button.locator('[data-block-field="url"]').fill("javascript:{{url}}");
-      await classes(button).toContain("border-destructive");
+      await classes(button).toContain("ring-destructive");
+      expect(await button.evaluate((card) => getComputedStyle(card).boxShadow)).toContain(
+        "0px 0px 0px 2px",
+      );
       await visible(button.locator('[data-error-for="url"]'));
       await enabled(save).toBe(false);
       expect(await page.locator("#error-list").textContent()).toContain("Block 3 (button) · url");
       expect(await checks.textContent()).toContain("1 error");
 
       await button.locator('[data-block-field="url"]').fill("{{url}}");
-      await classes(button).not.toContain("border-destructive");
+      await classes(button).not.toContain("ring-destructive");
       await enabled(save).toBe(true);
     } finally {
       await context.close();
@@ -375,7 +395,7 @@ describe("editor (F11.1 to F11.4)", { timeout: 30_000 }, () => {
         });
       await save.click();
       const card = page.locator('[data-block="2"]');
-      await classes(card).toContain("border-destructive");
+      await classes(card).toContain("ring-destructive");
       await text(card).toContain("A label is required.");
       await expect
         .poll(() => card.locator('[aria-invalid="true"]').getAttribute("data-block-field"))
@@ -444,6 +464,52 @@ describe("creator (F11.6)", { timeout: 30_000 }, () => {
       await context.close();
     }
   });
+
+  it("T27: the default project, theme and copy are the first real ones, not example", () => {
+    const html = creatorPage({
+      templates: [
+        { project: "example", id: "welcome" },
+        { project: "majordome", id: "magic-link" },
+      ],
+      themes: ["dream-studio", "majordome"],
+      samples: ["magic-link"],
+    });
+    expect(html).toContain('<option value="majordome" selected>majordome</option>');
+    expect(html).not.toContain('<option value="example" selected>');
+    expect(html).toContain('<option value="majordome/magic-link" selected>');
+    expect(html.match(/ selected>/g)).toHaveLength(4);
+  });
+
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    it(`T27 ${width}: only the chosen start card looks selected`, async () => {
+      const { page, context } = await openPage(width, height);
+      try {
+        await page.goto(`${origin}/new`);
+        const looks = () =>
+          page.locator("label[data-start]").evaluateAll((labels) =>
+            labels.map((label) => ({
+              start: (label as HTMLElement).dataset.start,
+              border: getComputedStyle(label).borderColor,
+            })),
+          );
+        const selected = async () => {
+          const all = await looks();
+          const plain = all.find(({ start }) => start === "blank")?.border;
+          return all.filter(({ border }) => border !== plain).map(({ start }) => start);
+        };
+        expect(await page.locator('input[name="start"]:checked').inputValue()).toBe("copy");
+        await expect.poll(selected, { timeout: 5000 }).toEqual(["copy"]);
+        await shot(page, `new-${width}`);
+        await page.locator('input[name="start"][value="sample"]').check();
+        await expect.poll(selected, { timeout: 5000 }).toEqual(["sample"]);
+      } finally {
+        await context.close();
+      }
+    });
+  }
 });
 
 describe("phone and ship (F11.8, F12.4)", { timeout: 30_000 }, () => {
@@ -483,6 +549,91 @@ describe("phone and ship (F11.8, F12.4)", { timeout: 30_000 }, () => {
     }
   });
 
+  it("T27: at 390 × 844, tabs, block buttons, menu items and the breadcrumb are 44 px; summaries keep their text; the viewer controls fit one row", async () => {
+    const { page, context } = await openEditor(390, 844);
+    try {
+      const small = (list: { height: number }[]) => list.filter(({ height }) => height < 44);
+      expect(small(await boxes(page.locator("#phone-tabs [role=tab]")))).toEqual([]);
+      expect(small(await boxes(page.locator('main a[href="/"]')))).toEqual([]);
+      expect(
+        small(
+          await boxes(page.locator("#blocks [data-block] > header button:not([role=menuitem])")),
+        ),
+      ).toEqual([]);
+
+      await page.getByRole("button", { name: "Block 3 actions" }).click();
+      const items = page.locator('[data-block="2"] [role=menuitem]');
+      await visible(items.first());
+      await expect.poll(async () => small(await boxes(items)), { timeout: 5000 }).toEqual([]);
+      await page.keyboard.press("Escape");
+
+      const card = page.locator('[data-block="2"]');
+      if ((await card.getByRole("button", { name: "Expand" }).count()) > 0) {
+        await card.getByRole("button", { name: "Expand" }).click();
+      }
+      await card.locator("select[data-when]").selectOption("url");
+      await visible(card.locator("header .badge", { hasText: "when url" }));
+      const summary = card.locator("[data-summary]");
+      expect((await summary.boundingBox())?.width).toBeGreaterThan(200);
+      expect(await summary.textContent()).toBe("Me connecter → {{url}}");
+      await shot(page, "editor-edit-390");
+
+      await page.getByRole("tab", { name: "Preview" }).click();
+      const options = page.locator("[data-viewer-option]");
+      const tops = await options.evaluateAll((buttons) =>
+        buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+      );
+      expect(new Set(tops).size).toBe(1);
+      expect(small(await boxes(options))).toEqual([]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      await shot(page, "editor-preview-390");
+    } finally {
+      await context.close();
+    }
+  });
+
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    it(`T27: at ${width}, a sample the render refuses shows on its variable and its block, and blocks Save`, async () => {
+      const { page, context } = await openEditor(width, height);
+      try {
+        const sample = page.locator('[data-sample="url"]');
+        await sample.fill("ftp://bad.example.com/x");
+        const card = page.locator('[data-block="2"]');
+        await classes(card).toContain("ring-destructive");
+        const sampleError = page.locator('[data-variable="url"] [data-error-for="sample"]');
+        await visible(sampleError);
+        expect(await sampleError.textContent()).toMatch(/^Refused in block 3 \(button\) url: /);
+        expect(await sample.getAttribute("aria-invalid")).toBe("true");
+        expect(await card.locator('[data-error-for="url"]').textContent()).toContain(
+          "(from the sample of url, saved with the template)",
+        );
+        const save = page.locator(
+          width < 640 ? '.fixed [data-action="save"]' : 'header [data-action="save"]',
+        );
+        await enabled(save).toBe(false);
+        await card.scrollIntoViewIfNeeded();
+        await shot(page, `error-block-${width}`);
+        await sample.scrollIntoViewIfNeeded();
+        await shot(page, `error-sample-${width}`);
+
+        await sample.fill(url);
+        await classes(card).not.toContain("ring-destructive");
+        await hidden(sampleError);
+        expect(await sample.getAttribute("aria-invalid")).toBeNull();
+        await enabled(save).toBe(true);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
   it("F12.4: Ship lists the files, then shows the pull request's URL and the release notice", async () => {
     const { page, context, mocks } = await openEditor(390, 844);
     try {
@@ -497,6 +648,8 @@ describe("phone and ship (F11.8, F12.4)", { timeout: 30_000 }, () => {
         "https://github.com/example/mail-kit/pull/7",
       );
       expect(await sheet.locator("[data-ship-notice]").textContent()).toBe(notice);
+      expect(await sheet.locator("[data-ship-notice]").isVisible()).toBe(true);
+      await shot(page, "ship-notice-390");
       await sheet.getByRole("button", { name: "Close" }).click();
       await hidden(sheet);
 
@@ -508,6 +661,12 @@ describe("phone and ship (F11.8, F12.4)", { timeout: 30_000 }, () => {
       await sheet.getByRole("button", { name: "Open pull request" }).click();
       await text(sheet.locator("[data-ship-step]")).toBe('Failed at the step "verify".');
       expect(await sheet.locator("pre").textContent()).toContain("differs from its files");
+
+      mocks.shipOk = true;
+      await sheet.getByRole("button", { name: "Open pull request" }).click();
+      await visible(sheet.locator("[data-ship-notice]"));
+      expect(await sheet.locator("[data-ship-notice]").textContent()).toBe(notice);
+      await shot(page, "ship-notice-1280");
     } finally {
       await context.close();
     }

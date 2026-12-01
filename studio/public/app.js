@@ -5,6 +5,8 @@ const SIZE_WARNING = 60 * 1024;
 const MIN_CONTRAST = 4.5;
 const ID_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const PLACEHOLDER = /\{\{([a-zA-Z][a-zA-Z0-9]{0,39})\}\}/g;
+// Basecoat draws a card's edge with a ring, not a border.
+const INVALID_CARD = ["ring-2", "ring-destructive"];
 const BLOCK_DEFAULTS = {
   heading: { text: "" },
   paragraph: { content: "" },
@@ -568,6 +570,7 @@ function startEditor(data) {
           h("button", {
             type: "button",
             role: "menuitem",
+            class: "min-h-11 sm:min-h-0",
             text: "Move up",
             disabled: index === 0,
             onclick: () => move(index, -1),
@@ -575,6 +578,7 @@ function startEditor(data) {
           h("button", {
             type: "button",
             role: "menuitem",
+            class: "min-h-11 sm:min-h-0",
             text: "Move down",
             disabled: index === state.blocks.length - 1,
             onclick: () => move(index, 1),
@@ -582,6 +586,7 @@ function startEditor(data) {
           h("button", {
             type: "button",
             role: "menuitem",
+            class: "min-h-11 sm:min-h-0",
             "data-variant": "destructive",
             text: "Delete",
             onclick: () => remove(index),
@@ -615,10 +620,14 @@ function startEditor(data) {
         { class: "flex! items-center justify-between gap-2" },
         h(
           "div",
-          { class: "flex h-9 min-w-0 items-center gap-2" },
+          {
+            class:
+              "flex min-h-9 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap",
+          },
           h("span", { class: "badge font-mono", "data-variant": "secondary", text: block.type }),
           h("h3", {
-            class: "truncate text-sm font-normal text-muted-foreground",
+            class:
+              "min-w-0 truncate text-sm font-normal text-muted-foreground max-sm:order-last max-sm:basis-full",
             "data-summary": "",
             text: summary(block),
           }),
@@ -714,6 +723,7 @@ function startEditor(data) {
           id,
           type: "text",
           class: "input h-11 min-w-0 flex-1 sm:h-9",
+          "data-sample": variable.name,
           value: variable.sample,
           placeholder: "Sample value",
           oninput: () => {
@@ -752,6 +762,7 @@ function startEditor(data) {
               : h("span", { class: "badge", "data-variant": "destructive", text: "unused" }),
           ),
           h("div", { class: "flex items-center gap-2" }, sample, removeButton),
+          h("p", { class: "hidden text-sm text-destructive", "data-error-for": "sample" }),
         );
       }),
     );
@@ -849,9 +860,21 @@ function startEditor(data) {
     ];
   }
 
+  const appendError = (line, message) => {
+    line.textContent = line.textContent ? `${line.textContent} ${message}` : message;
+    line.classList.remove("hidden");
+  };
+
+  /** Declared variables whose `{{name}}` the field holds: their samples may be the cause. */
+  const samplesBehind = (error) => {
+    const owner = error.blockIndex === undefined ? state : state.blocks[error.blockIndex];
+    const declared = new Set(state.variables.map((variable) => variable.name));
+    return [...new Set(namesIn(owner?.[error.field]))].filter((name) => declared.has(name));
+  };
+
   function showErrors() {
     for (const card of blocksBox.querySelectorAll("[data-block]")) {
-      card.classList.remove("border-destructive");
+      card.classList.remove(...INVALID_CARD);
     }
     for (const line of document.querySelectorAll("#panel-edit [data-error-for]")) {
       line.classList.add("hidden");
@@ -867,19 +890,32 @@ function startEditor(data) {
       if (error.blockIndex !== undefined) {
         scope = blocksBox.children[error.blockIndex];
         if (!scope) continue;
-        scope.classList.add("border-destructive");
+        scope.classList.add(...INVALID_CARD);
         if (!expanded.has(keys[error.blockIndex])) setExpanded(error.blockIndex, true);
         fallback = scope.querySelector(':scope > [data-error-for="block"]');
       }
       const field = CSS.escape(String(error.field));
       const input = scope.querySelector(`[data-block-field="${field}"], [data-field="${field}"]`);
       input?.setAttribute("aria-invalid", "true");
+      const names = samplesBehind(error);
       const line = scope.querySelector(`[data-error-for="${field}"]`) ?? fallback;
       if (line) {
-        line.textContent = line.textContent
-          ? `${line.textContent} ${error.message}`
-          : error.message;
-        line.classList.remove("hidden");
+        const from =
+          names.length === 0
+            ? ""
+            : ` (from the sample of ${names.join(", ")}, saved with the template)`;
+        appendError(line, `${error.message}${from}`);
+      }
+      const where =
+        error.blockIndex === undefined
+          ? error.field
+          : `block ${error.blockIndex + 1} (${state.blocks[error.blockIndex]?.type ?? "?"}) ${error.field}`;
+      for (const name of names) {
+        const box = variablesBox.querySelector(`[data-variable="${CSS.escape(name)}"]`);
+        if (!box) continue;
+        box.querySelector("[data-sample]")?.setAttribute("aria-invalid", "true");
+        const sampleLine = box.querySelector('[data-error-for="sample"]');
+        if (sampleLine) appendError(sampleLine, `Refused in ${where}: ${error.message}`);
       }
     }
     errorList.replaceChildren(

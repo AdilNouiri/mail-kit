@@ -49,7 +49,7 @@ function segmented(label: string, name: string, options: readonly [string, strin
         `<button type="button" role="tab" class="min-h-11 sm:min-h-0" data-viewer-option="${name}" data-value="${value}" aria-selected="${index === 0}">${escapeHtml(text)}</button>`,
     )
     .join("");
-  return `<div class="tabs"><div role="tablist" aria-orientation="horizontal" aria-label="${escapeAttribute(label)}" class="h-11! sm:h-9!">${buttons}</div></div>`;
+  return `<div class="tabs"><div role="tablist" aria-orientation="horizontal" aria-label="${escapeAttribute(label)}" class="h-auto! sm:h-9!">${buttons}</div></div>`;
 }
 
 function usage(usedBy: readonly string[] | null): string {
@@ -91,9 +91,9 @@ export function editorPage(view: EditorView): string {
 <button type="button" class="btn size-11 sm:size-9" data-variant="ghost" aria-label="More actions: Ship, rename, delete" aria-haspopup="menu" aria-expanded="false">${svg("more")}</button>
 <div data-popover aria-hidden="true" class="right-0 left-auto min-w-44">
 <div role="menu">
-<button type="button" role="menuitem" class="sm:hidden" data-action="ship">Ship…</button>
-<button type="button" role="menuitem" data-action="rename">Rename…</button>
-<button type="button" role="menuitem" data-action="delete" data-variant="destructive">Delete…</button>
+<button type="button" role="menuitem" class="min-h-11 sm:hidden" data-action="ship">Ship…</button>
+<button type="button" role="menuitem" class="min-h-11 sm:min-h-0" data-action="rename">Rename…</button>
+<button type="button" role="menuitem" class="min-h-11 sm:min-h-0" data-action="delete" data-variant="destructive">Delete…</button>
 </div>
 </div>
 </div>`;
@@ -103,12 +103,12 @@ ${moreMenu}`;
   const addMenu = blockTypes
     .map(
       (type) =>
-        `<button type="button" role="menuitem" class="font-mono" data-add="${type}">${type}</button>`,
+        `<button type="button" role="menuitem" class="min-h-11 font-mono sm:min-h-0" data-add="${type}">${type}</button>`,
     )
     .join("");
   const body = `${dataBlock({ page: "editor", template, hash: view.hash })}
 <div class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-<a href="/" class="text-sm text-muted-foreground">${escapeHtml(template.project)} /</a>
+<a href="/" class="inline-flex min-h-11 items-center text-sm text-muted-foreground sm:min-h-0">${escapeHtml(template.project)} /</a>
 <h1 class="text-xl font-semibold tracking-tight" id="template-name">${escapeHtml(template.name)}</h1>
 <span class="badge font-mono" data-variant="secondary">${escapeHtml(template.id)}</span>
 <span class="badge" data-variant="outline">${escapeHtml(template.theme)}</span>
@@ -117,9 +117,9 @@ ${view.hash === null ? '<span class="badge" data-variant="secondary" id="unsaved
 ${usage(view.usedBy)}
 </div>
 <div id="notice" class="mb-4 hidden" role="alert"></div>
-<div class="tabs mb-4 sm:hidden"><div role="tablist" aria-orientation="horizontal" class="h-11! w-full" id="phone-tabs">
-<button type="button" role="tab" aria-selected="true" aria-controls="panel-edit" data-panel="edit">Edit</button>
-<button type="button" role="tab" aria-selected="false" aria-controls="panel-preview" data-panel="preview">Preview</button>
+<div class="tabs mb-4 sm:hidden"><div role="tablist" aria-orientation="horizontal" class="h-auto! w-full" id="phone-tabs">
+<button type="button" role="tab" class="min-h-11" aria-selected="true" aria-controls="panel-edit" data-panel="edit">Edit</button>
+<button type="button" role="tab" class="min-h-11" aria-selected="false" aria-controls="panel-preview" data-panel="preview">Preview</button>
 </div></div>
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_652px] lg:items-start">
 <div class="grid min-w-0 gap-4" id="panel-edit" role="tabpanel">
@@ -146,8 +146,8 @@ ${textField("footerReason", "Footer reason", template.footerReason, "Why the rea
 </div>
 <section class="card min-w-0 gap-4 max-sm:hidden lg:sticky lg:top-20" data-size="sm" id="panel-preview" role="tabpanel">
 <header>
-<h2>Viewer</h2>
-<div class="card-action flex flex-wrap gap-2">
+<h2 class="max-sm:sr-only">Viewer</h2>
+<div class="card-action flex flex-wrap gap-2 max-sm:col-span-2 max-sm:col-start-1 max-sm:flex-nowrap max-sm:justify-between" id="viewer-controls">
 ${segmented("Color scheme", "scheme", [
   ["light", "Light"],
   ["dark", "Dark"],

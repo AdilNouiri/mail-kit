@@ -47,14 +47,15 @@ ${row.changed ? badge("changed", "") : ""}${badge(row.theme)}${badge(row.lang)}<
 </a>`;
 }
 
-function projectCard(project: ProjectRows): string {
+function projectCard(project: ProjectRows, consumers: ReadonlySet<string>): string {
   const pending =
     project.templates.length > 0 && project.templates.every((row) => row.usedBy.length === 0);
+  const noConsumer = pending && !consumers.has(project.id);
   const rows = project.templates.map((row) => templateRow(project.id, row)).join("\n<hr>\n");
   return `<section class="card" data-size="sm" data-project="${escapeAttribute(project.id)}">
 <header>
 <h2>${escapeHtml(project.id)}</h2>
-<p>${plural(project.templates.length, "template")}</p>
+<p>${plural(project.templates.length, "template")}${noConsumer ? " · no consumer found" : ""}</p>
 ${pending ? `<div class="card-action">${badge("adoption pending", "outline", "border-warning/40 text-warning")}</div>` : ""}
 </header>
 <section class="px-2!">
@@ -106,17 +107,28 @@ function codeCards(codeMails: readonly CodeMail[]): string {
     .join("\n");
 }
 
-function senderRow(sender: OtherSender): string {
+/** The repository's path under the scan root that holds it, never the absolute path. */
+function shownPath(path: string, roots: readonly RootStatus[], fallback: string): string {
+  let best = "";
+  for (const root of roots) {
+    const prefix = root.path.replace(/\/+$/, "");
+    if (path.startsWith(`${prefix}/`) && prefix.length > best.length) best = prefix;
+  }
+  if (best === "") return fallback;
+  return path.slice(best.length + 1).replace(/\/+$/, "") || fallback;
+}
+
+function senderRow(sender: OtherSender, roots: readonly RootStatus[]): string {
   return `<div class="item" data-size="sm">
 <section class="min-w-0">
 <h3 class="font-medium">${escapeHtml(sender.name)}</h3>
-<p class="font-mono text-xs break-all">${escapeHtml(sender.path)}</p>
+<p class="font-mono text-xs break-all">${escapeHtml(shownPath(sender.path, roots, sender.name))}</p>
 </section>
 <aside class="flex flex-wrap gap-1.5">${sender.dependencies.map((name) => badge(name, "secondary", "font-mono")).join("")}</aside>
 </div>`;
 }
 
-function sendersCard(senders: readonly OtherSender[]): string {
+function sendersCard(senders: readonly OtherSender[], roots: readonly RootStatus[]): string {
   if (senders.length === 0) return "";
   return `<section class="card" data-size="sm" id="other-senders">
 <header>
@@ -125,7 +137,7 @@ function sendersCard(senders: readonly OtherSender[]): string {
 </header>
 <section class="px-2!">
 <div class="item-group gap-0!">
-${senders.map(senderRow).join("\n<hr>\n")}
+${senders.map((sender) => senderRow(sender, roots)).join("\n<hr>\n")}
 </div>
 </section>
 </section>`;
@@ -149,11 +161,15 @@ const rescanForm = `<form id="rescan-form" method="post" action="/api/scan"><but
 export function renderList(data: TemplatesData): string {
   const count = data.projects.reduce((sum, project) => sum + project.templates.length, 0);
   const summary = `${plural(count, "template")} · ${plural(data.projects.length, "project")} · ${scannedLabel(data.scannedAt)}`;
+  const consumers = new Set([
+    ...data.projects.flatMap((project) => project.templates.flatMap((row) => row.usedBy)),
+    ...data.codeMails.map((mail) => mail.repository),
+  ]);
   const projects =
     data.projects.length === 0
       ? '<section class="card" data-size="sm"><header><h2>No templates yet</h2><p>Create the first one with New template.</p></header></section>'
-      : data.projects.map(projectCard).join("\n");
-  const side = [codeCards(data.codeMails), sendersCard(data.otherSenders)]
+      : data.projects.map((project) => projectCard(project, consumers)).join("\n");
+  const side = [codeCards(data.codeMails), sendersCard(data.otherSenders, data.roots)]
     .filter((part) => part !== "")
     .join("\n");
   const notes = noteLines(data.roots, data.warnings);
