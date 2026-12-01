@@ -56,7 +56,13 @@ const sampleData: TemplatesData = {
     },
     { repository: "majordome-app", file: "app/src/notify.ts", line: 31, subject: null },
   ],
-  otherSenders: [{ name: "dream-studio", path: "/example/dream-studio", dependencies: ["resend"] }],
+  otherSenders: [
+    {
+      name: "dream-studio",
+      path: "/example/projects/ventures/dream-studio",
+      dependencies: ["resend"],
+    },
+  ],
   roots: [
     { path: "/example/projects", found: true },
     { path: "/example/missing", found: false },
@@ -144,6 +150,34 @@ describe("F10.3 usage per project", () => {
     expect(example).toContain("not used yet");
     expect(example).toContain("adoption pending");
   });
+
+  it("T27: a project no consumer uses shows no consumer found; the consumer tag stays dropped", () => {
+    const html = renderList(sampleData);
+    expect(section(html, "example")).toContain("1 template · no consumer found");
+    expect(section(html, "majordome")).not.toContain("no consumer found");
+    expect(html).not.toContain("mail-kit 0.1");
+    const withCodeOnly = renderList({
+      ...sampleData,
+      projects: [
+        {
+          id: "majordome-app",
+          templates: [
+            {
+              id: "welcome",
+              name: "Welcome",
+              theme: "dream-studio",
+              lang: "en",
+              variables: 0,
+              changed: false,
+              usedBy: [],
+            },
+          ],
+        },
+      ],
+    });
+    expect(section(withCodeOnly, "majordome-app")).toContain("adoption pending");
+    expect(section(withCodeOnly, "majordome-app")).not.toContain("no consumer found");
+  });
 });
 
 describe("F10.5 code mails shown", () => {
@@ -169,6 +203,14 @@ describe("F10.6 senders without mail-kit", () => {
     expect(start).toBeGreaterThan(-1);
     expect(html.slice(start)).toContain("dream-studio");
     expect(html.slice(start)).toContain(">resend<");
+    expect(html.slice(start)).toContain(">ventures/dream-studio<");
+    expect(html).not.toContain("/example/projects/ventures");
+    const outside = renderList({
+      ...sampleData,
+      otherSenders: [{ name: "legacy", path: "/elsewhere/legacy", dependencies: ["nodemailer"] }],
+    });
+    expect(outside).toContain(">legacy</p>");
+    expect(outside).not.toContain("/elsewhere/legacy");
     expect(renderList({ ...sampleData, otherSenders: [] })).not.toContain(
       "Sends mail without mail-kit",
     );

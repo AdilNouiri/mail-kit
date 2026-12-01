@@ -28,7 +28,8 @@ function errorLine(field: string, view: CreatorView): string {
 }
 
 function startOption(value: string, title: string, extra: string, checked: boolean): string {
-  return `<label class="item min-h-11 cursor-pointer has-checked:border-primary has-checked:bg-accent/40" data-variant="outline" data-size="sm">
+  // `has-checked` would also match the selected <option> of the card's own select.
+  return `<label class="item min-h-11 cursor-pointer has-[>input:checked]:border-primary has-[>input:checked]:bg-accent/40" data-variant="outline" data-size="sm" data-start="${value}">
 <input type="radio" class="input" name="start" value="${value}"${checked ? " checked" : ""}>
 <section class="min-w-0"><h3 class="font-medium">${escapeHtml(title)}</h3></section>
 ${extra}
@@ -39,9 +40,14 @@ ${extra}
 export function creatorPage(view: CreatorView): string {
   const values = view.values ?? {};
   const projects = [...new Set(view.templates.map((template) => template.project))].sort();
-  const projectValue = values.project ?? projects[0];
+  const projectValue =
+    values.project ?? projects.find((project) => project !== "example") ?? projects[0];
   const isNewProject = projectValue !== undefined && !projects.includes(projectValue);
   const copies = view.templates.map((template) => `${template.project}/${template.id}`);
+  const copyValue =
+    values.copy ?? copies.find((copy) => copy.startsWith(`${projectValue}/`)) ?? copies[0];
+  const themeValue =
+    values.theme ?? view.themes.find((theme) => theme === projectValue) ?? view.themes[0];
   const start = values.start ?? (copies.length > 0 ? "copy" : "blank");
   const select = (id: string, label: string, body: string, extra = ""): string =>
     `<select id="${id}" name="${id}" class="h-11 w-full text-base sm:h-9 sm:text-sm${extra}" aria-label="${escapeAttribute(label)}">${body}</select>`;
@@ -71,7 +77,7 @@ ${errorLine("name", view)}
 <div class="grid grid-cols-2 gap-4">
 <div class="field gap-2">
 <label for="theme" class="label">Theme</label>
-${select("theme", "Theme", options(view.themes, values.theme))}
+${select("theme", "Theme", options(view.themes, themeValue))}
 </div>
 <div class="field gap-2">
 <label for="lang" class="label">Language</label>
@@ -83,7 +89,7 @@ ${select("lang", "Language", `<option value="fr"${values.lang === "en" ? "" : " 
 <div role="radiogroup" class="grid gap-2">
 ${startOption("blank", "Blank", "", start === "blank")}
 ${startOption("sample", "A sample mail", select("sample", "Sample mail", options(view.samples, values.sample), " select bg-background font-mono sm:w-56"), start === "sample")}
-${copies.length > 0 ? startOption("copy", "A copy of a template", select("copy", "Template to copy", options(copies, values.copy), " select bg-background font-mono sm:w-56"), start === "copy") : ""}
+${copies.length > 0 ? startOption("copy", "A copy of a template", select("copy", "Template to copy", options(copies, copyValue), " select bg-background font-mono sm:w-56"), start === "copy") : ""}
 </div>
 ${errorLine("start", view)}
 </fieldset>
