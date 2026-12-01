@@ -1,0 +1,75 @@
+{
+  "template": "booking-moved-pro",
+  "cases": [
+    {
+      "branch": "moved by the client, previous time known",
+      "inputs": {
+        "mail": "moved",
+        "booking": {},
+        "context": {
+          "movedBy": "client",
+          "previous": { "startsAt": 1796113800000, "endsAt": 1796117400000 }
+        }
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "serviceName": "Pose gel",
+        "previousWhen": "mardi 1er décembre à 9 h 30",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Léa a déplacé son rendez-vous",
+        "blocks": [
+          { "type": "heading", "text": "Rendez-vous déplacé" },
+          { "type": "paragraph", "content": "Léa a déplacé son rendez-vous : Pose gel." },
+          { "type": "paragraph", "content": "Avant : mardi 1er décembre à 9 h 30" },
+          {
+            "type": "paragraph",
+            "content": [{ "bold": "Désormais : jeudi 3 décembre à 14 h 00" }]
+          },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    },
+    {
+      "branch": "moved by the client, no previous time, no client address",
+      "inputs": {
+        "mail": "moved",
+        "booking": {},
+        "context": { "movedBy": "client", "clientEmail": null }
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "serviceName": "Pose gel",
+        "previousWhen": "",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Léa a déplacé son rendez-vous",
+        "blocks": [
+          { "type": "heading", "text": "Rendez-vous déplacé" },
+          { "type": "paragraph", "content": "Léa a déplacé son rendez-vous : Pose gel." },
+          {
+            "type": "paragraph",
+            "content": [{ "bold": "Désormais : jeudi 3 décembre à 14 h 00" }]
+          },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    }
+  ]
+}

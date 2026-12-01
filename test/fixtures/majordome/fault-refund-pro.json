@@ -1,0 +1,71 @@
+{
+  "template": "fault-refund-pro",
+  "cases": [
+    {
+      "branch": "payment too late, both mails",
+      "inputs": {
+        "mail": "faultRefund",
+        "booking": { "deposit_status": "refund_pending" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "serviceName": "Pose gel",
+        "deposit": "15 €",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Acompte remboursé à Léa",
+        "blocks": [
+          { "type": "heading", "text": "Acompte remboursé" },
+          {
+            "type": "paragraph",
+            "content": "Le paiement de Léa est arrivé trop tard : le créneau du jeudi 3 décembre à 14 h 00 (Pose gel) n'a pas été gardé."
+          },
+          { "type": "paragraph", "content": "Son acompte de 15 € lui est remboursé." },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    },
+    {
+      "branch": "payment too late, no client address",
+      "inputs": {
+        "mail": "faultRefund",
+        "booking": { "deposit_status": "refund_pending" },
+        "context": { "clientEmail": null }
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "serviceName": "Pose gel",
+        "deposit": "15 €",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Acompte remboursé à Léa",
+        "blocks": [
+          { "type": "heading", "text": "Acompte remboursé" },
+          {
+            "type": "paragraph",
+            "content": "Le paiement de Léa est arrivé trop tard : le créneau du jeudi 3 décembre à 14 h 00 (Pose gel) n'a pas été gardé."
+          },
+          { "type": "paragraph", "content": "Son acompte de 15 € lui est remboursé." },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    }
+  ]
+}

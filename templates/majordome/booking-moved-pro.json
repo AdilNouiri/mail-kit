@@ -1,0 +1,39 @@
+{
+  "id": "booking-moved-pro",
+  "project": "majordome",
+  "name": "Booking moved (pro)",
+  "description": "Sent to the pro when the client moves a booking (F7.3); never when the pro moved it.",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    {
+      "name": "previousWhen",
+      "description": "The start before the move, Paris time; empty when unknown, which leaves out the « Avant » line.",
+      "sample": "mardi 1er décembre à 9 h 30"
+    },
+    {
+      "name": "when",
+      "description": "The new start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "{{clientFirstName}} a déplacé son rendez-vous",
+  "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Rendez-vous déplacé" },
+    {
+      "type": "paragraph",
+      "content": "{{clientFirstName}} a déplacé son rendez-vous : {{serviceName}}."
+    },
+    { "type": "paragraph", "content": "Avant : {{previousWhen}}", "when": "previousWhen" },
+    { "type": "paragraph", "content": [{ "bold": "Désormais : {{when}}" }] },
+    { "type": "button", "label": "Voir le rendez-vous", "url": "{{detailUrl}}" }
+  ]
+}

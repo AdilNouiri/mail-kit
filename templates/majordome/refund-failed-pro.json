@@ -1,0 +1,37 @@
+{
+  "id": "refund-failed-pro",
+  "project": "majordome",
+  "name": "Refund failed (pro)",
+  "description": "Sent to the pro when Stripe could not refund a deposit (F13).",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "deposit", "description": "The deposit: « 15 € », « 12,50 € ».", "sample": "15 €" },
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "Un remboursement n'a pas pu être fait",
+  "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Un remboursement n'a pas pu être fait" },
+    {
+      "type": "paragraph",
+      "content": "L'acompte de {{deposit}} de {{clientFirstName}} ({{serviceName}}, {{when}}) n'a pas pu être remboursé par Stripe."
+    },
+    {
+      "type": "paragraph",
+      "content": "Majordome réessaie chaque jour pendant 7 jours. Vous pouvez aussi réessayer depuis le rendez-vous."
+    },
+    { "type": "button", "label": "Voir le rendez-vous", "url": "{{detailUrl}}" }
+  ]
+}

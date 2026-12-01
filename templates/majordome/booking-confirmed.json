@@ -1,0 +1,74 @@
+{
+  "id": "booking-confirmed",
+  "project": "majordome",
+  "name": "Booking confirmed (client)",
+  "description": "Sent to the client when a booking is confirmed (F7.1); not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Atelier Léa" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    {
+      "name": "address",
+      "description": "The salon's address; empty when it has none, which leaves out the address line.",
+      "sample": "12 rue des Lilas, 75011 Paris"
+    },
+    { "name": "price", "description": "The service's price: « 45 € », « 12,50 € ».", "sample": "45 €" },
+    {
+      "name": "depositLine",
+      "description": "The deposit's state: « Sans acompte », « Acompte de 15 € payé », « Acompte de 15 € en attente », « Acompte conservé », « Acompte remboursé », « Acompte de 15 € en cours de remboursement ».",
+      "sample": "Acompte de 15 € payé"
+    },
+    {
+      "name": "noticeHours",
+      "description": "The free-cancellation notice in hours; empty when the booking has no deposit, which leaves out the cancellation rule.",
+      "sample": "48"
+    },
+    {
+      "name": "ruleSalon",
+      "description": "The salon's name trimmed, or « le salon » when it is blank.",
+      "sample": "Atelier Léa"
+    },
+    {
+      "name": "manageUrl",
+      "description": "The client's link to manage the booking; empty when there is none, which leaves out both buttons.",
+      "sample": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Rendez-vous confirmé chez {{salonName}}",
+  "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Votre rendez-vous est confirmé" },
+    {
+      "type": "paragraph",
+      "content": "Bonjour {{clientFirstName}}, votre rendez-vous chez {{salonName}} est confirmé."
+    },
+    { "type": "paragraph", "content": [{ "bold": "{{serviceName}}" }, ", {{when}}"] },
+    { "type": "paragraph", "content": "Adresse : {{address}}", "when": "address" },
+    { "type": "paragraph", "content": "Prix : {{price}}" },
+    { "type": "paragraph", "content": "{{depositLine}}" },
+    {
+      "type": "note",
+      "content": "Annulation gratuite jusqu'à {{noticeHours}} h avant : l'acompte vous est remboursé. Plus tard, ou en cas d'absence, il est conservé. Si {{ruleSalon}} annule, l'acompte vous est remboursé en totalité.",
+      "when": "noticeHours"
+    },
+    {
+      "type": "button",
+      "label": "Gérer mon rendez-vous",
+      "url": "{{manageUrl}}",
+      "when": "manageUrl"
+    },
+    {
+      "type": "button",
+      "label": "Ajouter à mon calendrier",
+      "url": "{{manageUrl}}.ics",
+      "when": "manageUrl"
+    }
+  ]
+}

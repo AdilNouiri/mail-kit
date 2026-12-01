@@ -1,0 +1,100 @@
+{
+  "template": "booking-new-pro",
+  "cases": [
+    {
+      "branch": "last name known",
+      "inputs": { "mail": "proNewBooking", "booking": {}, "context": {}, "lastName": "durand" },
+      "values": {
+        "clientName": "Léa D.",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "serviceName": "Pose gel",
+        "depositLine": "Acompte de 15 € payé",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Nouveau rendez-vous : Léa D., jeudi 3 décembre à 14 h 00",
+        "blocks": [
+          { "type": "heading", "text": "Nouveau rendez-vous" },
+          {
+            "type": "paragraph",
+            "content": "Léa D. a réservé en ligne, jeudi 3 décembre à 14 h 00."
+          },
+          { "type": "paragraph", "content": [{ "bold": "Pose gel" }] },
+          { "type": "paragraph", "content": "Acompte de 15 € payé" },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    },
+    {
+      "branch": "no last name, no deposit",
+      "inputs": {
+        "mail": "proNewBooking",
+        "booking": { "deposit_cents": 0, "deposit_status": "none" },
+        "context": {},
+        "lastName": null
+      },
+      "values": {
+        "clientName": "Léa",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "serviceName": "Pose gel",
+        "depositLine": "Sans acompte",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Nouveau rendez-vous : Léa, jeudi 3 décembre à 14 h 00",
+        "blocks": [
+          { "type": "heading", "text": "Nouveau rendez-vous" },
+          { "type": "paragraph", "content": "Léa a réservé en ligne, jeudi 3 décembre à 14 h 00." },
+          { "type": "paragraph", "content": [{ "bold": "Pose gel" }] },
+          { "type": "paragraph", "content": "Sans acompte" },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    },
+    {
+      "branch": "last name read fails, local app origin",
+      "inputs": {
+        "mail": "proNewBooking",
+        "booking": { "deposit_status": "refund_failed" },
+        "context": {},
+        "lastName": "throw",
+        "appOrigin": "http://localhost:8787"
+      },
+      "values": {
+        "clientName": "Léa",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "serviceName": "Pose gel",
+        "depositLine": "Acompte de 15 € en cours de remboursement",
+        "detailUrl": "http://localhost:8787/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-local",
+      "content": {
+        "subject": "Nouveau rendez-vous : Léa, jeudi 3 décembre à 14 h 00",
+        "blocks": [
+          { "type": "heading", "text": "Nouveau rendez-vous" },
+          { "type": "paragraph", "content": "Léa a réservé en ligne, jeudi 3 décembre à 14 h 00." },
+          { "type": "paragraph", "content": [{ "bold": "Pose gel" }] },
+          { "type": "paragraph", "content": "Acompte de 15 € en cours de remboursement" },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "http://localhost:8787/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    }
+  ]
+}

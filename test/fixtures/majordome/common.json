@@ -1,0 +1,156 @@
+{
+  "source": "Majordome app/src at main 2a45dac2505e43a89319c2494f4377202962af99",
+  "baseBooking": {
+    "id": "booking-1",
+    "pro_id": "pro-1",
+    "client_id": "client-1",
+    "source": "online",
+    "status": "confirmed",
+    "service_id": "service-1",
+    "service_name": "Pose gel",
+    "price_cents": 4500,
+    "starts_at": 1796302800000,
+    "ends_at": 1796306400000,
+    "buffer_minutes": 0,
+    "deposit_cents": 1500,
+    "deposit_status": "paid",
+    "notice_hours": 48,
+    "hold_expires_at": null,
+    "checkout_session_id": null,
+    "payment_intent_id": null,
+    "deposit_paid_at": null,
+    "refund_id": null,
+    "refund_attempts": 0,
+    "fault_mails_at": null,
+    "cancelled_at": null,
+    "cancelled_by": null,
+    "created_at": 1796030100000,
+    "updated_at": 1796030100000
+  },
+  "baseContext": {
+    "slug": "atelier-lea",
+    "salonName": "Atelier Léa",
+    "proEmail": "pro@example.com",
+    "clientFirstName": "Léa",
+    "clientEmail": "client@example.com",
+    "address": "12 rue des Lilas, 75011 Paris",
+    "manageUrl": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+  },
+  "appOrigin": "https://app.example.com",
+  "themeInputs": {
+    "app-https": {
+      "id": "majordome",
+      "lang": "fr",
+      "wordmark": "majordome",
+      "logo": { "url": "https://majordomeapp.fr/media/mail-logo.png", "width": 48, "height": 28 },
+      "colors": {
+        "brand": "#14332e",
+        "onBrand": "#eef1ec",
+        "accent": "#c8372d",
+        "onAccent": "#ffffff",
+        "canvas": "#eef1ec",
+        "card": "#ffffff",
+        "text": "#0f2420",
+        "textSoft": "#3c5a53",
+        "muted": "#56706a",
+        "subtle": "#eef1ec",
+        "link": "#c8372d",
+        "footerText": "#3c5a53"
+      },
+      "dark": {
+        "canvas": "#0f2420",
+        "card": "#14332e",
+        "text": "#eef1ec",
+        "textSoft": "#c9d5d0",
+        "muted": "#a8beb7",
+        "subtle": "#1d4740",
+        "link": "#f0857a"
+      },
+      "fonts": {
+        "display": "'Gloock', Georgia, 'Times New Roman', serif",
+        "displayWeight": 400,
+        "text": "'Figtree', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+      },
+      "webFonts": [
+        {
+          "family": "Gloock",
+          "url": "https://majordomeapp.fr/fonts/Gloock-Regular.woff2",
+          "weight": 400
+        },
+        {
+          "family": "Figtree",
+          "url": "https://majordomeapp.fr/fonts/Figtree-Regular.woff2",
+          "weight": 400
+        },
+        {
+          "family": "Figtree",
+          "url": "https://majordomeapp.fr/fonts/Figtree-SemiBold.woff2",
+          "weight": 600
+        }
+      ],
+      "buttonRadius": 999,
+      "footer": {
+        "reason": "Vous recevez cet e-mail parce qu'une connexion à Majordome a été demandée avec cette adresse.",
+        "legal": "Majordome · majordomeapp.fr",
+        "link": { "label": "Confidentialité", "url": "https://app.example.com/confidentialite" }
+      }
+    },
+    "app-local": {
+      "id": "majordome",
+      "lang": "fr",
+      "wordmark": "majordome",
+      "logo": { "url": "https://majordomeapp.fr/media/mail-logo.png", "width": 48, "height": 28 },
+      "colors": {
+        "brand": "#14332e",
+        "onBrand": "#eef1ec",
+        "accent": "#c8372d",
+        "onAccent": "#ffffff",
+        "canvas": "#eef1ec",
+        "card": "#ffffff",
+        "text": "#0f2420",
+        "textSoft": "#3c5a53",
+        "muted": "#56706a",
+        "subtle": "#eef1ec",
+        "link": "#c8372d",
+        "footerText": "#3c5a53"
+      },
+      "dark": {
+        "canvas": "#0f2420",
+        "card": "#14332e",
+        "text": "#eef1ec",
+        "textSoft": "#c9d5d0",
+        "muted": "#a8beb7",
+        "subtle": "#1d4740",
+        "link": "#f0857a"
+      },
+      "fonts": {
+        "display": "'Gloock', Georgia, 'Times New Roman', serif",
+        "displayWeight": 400,
+        "text": "'Figtree', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+      },
+      "webFonts": [
+        {
+          "family": "Gloock",
+          "url": "https://majordomeapp.fr/fonts/Gloock-Regular.woff2",
+          "weight": 400
+        },
+        {
+          "family": "Figtree",
+          "url": "https://majordomeapp.fr/fonts/Figtree-Regular.woff2",
+          "weight": 400
+        },
+        {
+          "family": "Figtree",
+          "url": "https://majordomeapp.fr/fonts/Figtree-SemiBold.woff2",
+          "weight": 600
+        }
+      ],
+      "buttonRadius": 999,
+      "footer": {
+        "reason": "Vous recevez cet e-mail parce qu'une connexion à Majordome a été demandée avec cette adresse.",
+        "legal": "Majordome · majordomeapp.fr"
+      }
+    }
+  },
+  "noMail": ["no client address: no mail"]
+}

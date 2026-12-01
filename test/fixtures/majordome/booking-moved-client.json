@@ -1,0 +1,83 @@
+{
+  "template": "booking-moved-client",
+  "cases": [
+    {
+      "branch": "moved by the client, previous time known",
+      "inputs": {
+        "mail": "moved",
+        "booking": {},
+        "context": {
+          "movedBy": "client",
+          "previous": { "startsAt": 1796113800000, "endsAt": 1796117400000 }
+        }
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "previousWhen": "mardi 1er décembre à 9 h 30",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "address": "12 rue des Lilas, 75011 Paris",
+        "manageUrl": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous déplacé",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est déplacé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa (Pose gel) a changé d'horaire."
+          },
+          { "type": "paragraph", "content": "Avant : mardi 1er décembre à 9 h 30" },
+          {
+            "type": "paragraph",
+            "content": [{ "bold": "Désormais : jeudi 3 décembre à 14 h 00" }]
+          },
+          { "type": "paragraph", "content": "Adresse : 12 rue des Lilas, 75011 Paris" },
+          {
+            "type": "button",
+            "label": "Gérer mon rendez-vous",
+            "url": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+          },
+          {
+            "type": "button",
+            "label": "Ajouter à mon calendrier",
+            "url": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234.ics"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    },
+    {
+      "branch": "moved by the pro, no previous time, no address, no manage link",
+      "inputs": {
+        "mail": "moved",
+        "booking": {},
+        "context": { "movedBy": "pro", "address": null, "manageUrl": null }
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "previousWhen": "",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "address": "",
+        "manageUrl": ""
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous déplacé",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est déplacé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa (Pose gel) a changé d'horaire."
+          },
+          { "type": "paragraph", "content": [{ "bold": "Désormais : jeudi 3 décembre à 14 h 00" }] }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    }
+  ]
+}
