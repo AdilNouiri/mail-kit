@@ -1,0 +1,52 @@
+{
+  "id": "booking-cancelled-pro",
+  "project": "majordome",
+  "name": "Booking cancelled (pro)",
+  "description": "Sent to the pro when the client cancels a booking (F7.4); never when the pro cancelled it.",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    {
+      "name": "refundAmount",
+      "description": "The deposit, « 15 € », when Stripe refunds it (refund pending or refunded); empty otherwise, which leaves out the refund line.",
+      "sample": "15 €"
+    },
+    {
+      "name": "keptAmount",
+      "description": "The deposit, « 15 € », when the salon keeps it; empty otherwise, which leaves out the « conservé » line.",
+      "sample": ""
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "{{clientFirstName}} a annulé son rendez-vous",
+  "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Rendez-vous annulé" },
+    {
+      "type": "paragraph",
+      "content": "{{clientFirstName}} a annulé son rendez-vous : {{serviceName}}, {{when}}. Le créneau est de nouveau libre."
+    },
+    {
+      "type": "paragraph",
+      "content": "Son acompte de {{refundAmount}} lui est remboursé.",
+      "when": "refundAmount"
+    },
+    {
+      "type": "paragraph",
+      "content": "Son acompte de {{keptAmount}} est conservé.",
+      "when": "keptAmount"
+    },
+    { "type": "button", "label": "Voir le rendez-vous", "url": "{{detailUrl}}" }
+  ]
+}

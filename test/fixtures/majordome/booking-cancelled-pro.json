@@ -1,0 +1,106 @@
+{
+  "template": "booking-cancelled-pro",
+  "cases": [
+    {
+      "branch": "cancelled by the client, refund pending",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "client", "deposit_status": "refund_pending" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "15 €",
+        "keptAmount": "",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Léa a annulé son rendez-vous",
+        "blocks": [
+          { "type": "heading", "text": "Rendez-vous annulé" },
+          {
+            "type": "paragraph",
+            "content": "Léa a annulé son rendez-vous : Pose gel, jeudi 3 décembre à 14 h 00. Le créneau est de nouveau libre."
+          },
+          { "type": "paragraph", "content": "Son acompte de 15 € lui est remboursé." },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    },
+    {
+      "branch": "cancelled by the client, deposit kept",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "client", "deposit_status": "kept" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "",
+        "keptAmount": "15 €",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Léa a annulé son rendez-vous",
+        "blocks": [
+          { "type": "heading", "text": "Rendez-vous annulé" },
+          {
+            "type": "paragraph",
+            "content": "Léa a annulé son rendez-vous : Pose gel, jeudi 3 décembre à 14 h 00. Le créneau est de nouveau libre."
+          },
+          { "type": "paragraph", "content": "Son acompte de 15 € est conservé." },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    },
+    {
+      "branch": "cancelled by the client, refund failed",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "client", "deposit_status": "refund_failed" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "",
+        "keptAmount": "",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Léa a annulé son rendez-vous",
+        "blocks": [
+          { "type": "heading", "text": "Rendez-vous annulé" },
+          {
+            "type": "paragraph",
+            "content": "Léa a annulé son rendez-vous : Pose gel, jeudi 3 décembre à 14 h 00. Le créneau est de nouveau libre."
+          },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    }
+  ]
+}

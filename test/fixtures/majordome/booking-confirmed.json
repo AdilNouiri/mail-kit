@@ -1,0 +1,145 @@
+{
+  "template": "booking-confirmed",
+  "cases": [
+    {
+      "branch": "deposit paid, address, manage link",
+      "inputs": { "mail": "clientConfirmed", "booking": {}, "context": {} },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "address": "12 rue des Lilas, 75011 Paris",
+        "price": "45 €",
+        "depositLine": "Acompte de 15 € payé",
+        "noticeHours": "48",
+        "ruleSalon": "Atelier Léa",
+        "manageUrl": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous confirmé chez Atelier Léa",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est confirmé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa est confirmé."
+          },
+          {
+            "type": "paragraph",
+            "content": [{ "bold": "Pose gel" }, ", jeudi 3 décembre à 14 h 00"]
+          },
+          { "type": "paragraph", "content": "Adresse : 12 rue des Lilas, 75011 Paris" },
+          { "type": "paragraph", "content": "Prix : 45 €" },
+          { "type": "paragraph", "content": "Acompte de 15 € payé" },
+          {
+            "type": "note",
+            "content": "Annulation gratuite jusqu'à 48 h avant : l'acompte vous est remboursé. Plus tard, ou en cas d'absence, il est conservé. Si Atelier Léa annule, l'acompte vous est remboursé en totalité."
+          },
+          {
+            "type": "button",
+            "label": "Gérer mon rendez-vous",
+            "url": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+          },
+          {
+            "type": "button",
+            "label": "Ajouter à mon calendrier",
+            "url": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234.ics"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    },
+    {
+      "branch": "no deposit, no address, no manage link",
+      "inputs": {
+        "mail": "clientConfirmed",
+        "booking": { "deposit_cents": 0, "deposit_status": "none" },
+        "context": { "address": null, "manageUrl": null }
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "address": "",
+        "price": "45 €",
+        "depositLine": "Sans acompte",
+        "noticeHours": "",
+        "ruleSalon": "Atelier Léa",
+        "manageUrl": ""
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous confirmé chez Atelier Léa",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est confirmé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa est confirmé."
+          },
+          {
+            "type": "paragraph",
+            "content": [{ "bold": "Pose gel" }, ", jeudi 3 décembre à 14 h 00"]
+          },
+          { "type": "paragraph", "content": "Prix : 45 €" },
+          { "type": "paragraph", "content": "Sans acompte" }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    },
+    {
+      "branch": "deposit pending, blank salon name",
+      "inputs": {
+        "mail": "clientConfirmed",
+        "booking": { "deposit_status": "pending", "notice_hours": 24 },
+        "context": { "salonName": "  " }
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "  ",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "address": "12 rue des Lilas, 75011 Paris",
+        "price": "45 €",
+        "depositLine": "Acompte de 15 € en attente",
+        "noticeHours": "24",
+        "ruleSalon": "le salon",
+        "manageUrl": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous confirmé chez   ",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est confirmé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez    est confirmé."
+          },
+          {
+            "type": "paragraph",
+            "content": [{ "bold": "Pose gel" }, ", jeudi 3 décembre à 14 h 00"]
+          },
+          { "type": "paragraph", "content": "Adresse : 12 rue des Lilas, 75011 Paris" },
+          { "type": "paragraph", "content": "Prix : 45 €" },
+          { "type": "paragraph", "content": "Acompte de 15 € en attente" },
+          {
+            "type": "note",
+            "content": "Annulation gratuite jusqu'à 24 h avant : l'acompte vous est remboursé. Plus tard, ou en cas d'absence, il est conservé. Si le salon annule, l'acompte vous est remboursé en totalité."
+          },
+          {
+            "type": "button",
+            "label": "Gérer mon rendez-vous",
+            "url": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+          },
+          {
+            "type": "button",
+            "label": "Ajouter à mon calendrier",
+            "url": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234.ics"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    }
+  ]
+}
