@@ -3,7 +3,7 @@
 T0 runs first and alone. Two tasks with no dependency between them never modify the same
 file.
 
-Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T26, T27; 18 = T25.
+Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T26, T27; 18 = T25; 19 = T28.
 
 M3 (the studio) starts at T17, which plays T0's role for it: it freezes the new types,
 the studio server's route registry and the test helpers, so that T18 to T24 never share a
@@ -40,6 +40,7 @@ file.
 | T25 | 18 |
 | T26 | 17 |
 | T27 | 17 |
+| T28 | 19 |
 
 ### T0 — Skeleton, tooling and frozen interfaces
 
@@ -711,6 +712,36 @@ point; the review file is quoted where a task needs its measurements.
     removed; the real store runs.
 - **Criterion**: each item has a test that failed before it (the comment item aside);
   `heavy npm run check` green.
+
+### T28 — Fixes from the M3 final review (M3)
+
+- **Depends on**: T25
+- **Files**: `test/studio/server.test.ts`, `studio/routes/index.ts`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `studio/routes/render.ts`, `test/studio/render.test.ts`, `studio/ship.ts`, `test/studio/ship.test.ts`, `studio/types.ts`, `test/studio/scan.test.ts`, `spec/06-api.md`, `spec/decisions/T28.md`
+- **Agent**: `implementer` (opus, effort high: security, the ship runs commands in the owner's checkout)
+- **Sensitive**: security (the ship's test step and its writes into the owner's `node_modules`).
+- **Priority**: high
+- **Estimate**: S
+- **Covers**: F10, F11, F12
+- **Content**: the points of the M3 final review on `14df8d2`, as one batch:
+  - [ ] `test/studio/server.test.ts` (about lines 393 and 402): the tests that start
+    `node studio/server.ts` several times pass under load (a timeout of 30 s, or the
+    starts run at once); blocking.
+  - [ ] `studio/routes/index.ts`: the dead `placeholder` route for `GET /` is removed, and
+    the tests that name it are updated.
+  - [ ] `test/studio/list.test.ts`, `list.browser.test.ts`: the stale "T20 in parallel"
+    stub comments go, and a test asserts a real template row on `GET /`.
+  - [ ] `studio/routes/render.ts`: a template with a non-string `subject` answers 400
+    `invalid_body`, not 500, with a test.
+  - [ ] `studio/ship.ts`: the ship's vitest step runs with its cache off
+    (`--cache=false` or a cache folder in the temporary worktree), so it never writes
+    into the owner's `node_modules`, with a test.
+  - [ ] `studio/types.ts`, `test/studio/scan.test.ts`: a placeholder replaces the
+    owner's real GitHub handle (comment and test data only; no type change).
+  - [ ] `spec/06-api.md` 6.3: the ship row lists its 409 `conflict`,
+    `nothing_to_ship`, `ship_running` and 400 `invalid_body` answers, as `studio/ship.ts`
+    returns them.
+- **Criterion**: each code item has a test that failed before it; `heavy npm run check`
+  green.
 
 ### T27 — Studio visual fixes from the M3 visual check (M3)
 
