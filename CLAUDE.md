@@ -41,7 +41,8 @@ the reference; read `spec/README.md` first.
 
 - Local only: it binds `127.0.0.1`, uses `node:http` and no server framework, and runs git
   and gh through `execFile` with argument arrays.
-- It writes only `templates/` and `src/templates/`.
+- It writes only `templates/` and `src/templates/`. A ship's checks run in a temporary
+  worktree whose `node_modules` links to the checkout's own, with every cache off.
 - Pages use Basecoat classes and Tailwind utilities, no hand-written component CSS;
   `studio/public/studio.css` is built and git-ignored.
 - `node scripts/build-templates.ts --verify` (part of `npm run check`) fails when
