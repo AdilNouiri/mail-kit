@@ -1,7 +1,17 @@
 import { execFile } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../studio/routes/ship.ts";
@@ -55,54 +65,44 @@ vi.mock("../../studio/store.ts", async (importOriginal) => {
 
 const run = promisify(execFile);
 
-/** A stand-in for the worktree's own `build-templates`: one module per project, `--verify`. */
-const buildScript = `import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-const verify = process.argv.includes("--verify");
-const wanted = new Map();
-for (const project of existsSync("templates") ? readdirSync("templates").sort() : []) {
-  const ids = [];
-  for (const name of readdirSync(\`templates/\${project}\`).sort()) {
-    const path = \`templates/\${project}/\${name}\`;
-    try {
-      ids.push(JSON.parse(readFileSync(path, "utf8")).id);
-    } catch {
-      console.error(\`\${path}: not valid JSON\`);
-      process.exit(1);
-    }
-  }
-  if (ids.length > 0) wanted.set(\`src/templates/\${project}.ts\`, \`export const ids = \${JSON.stringify(ids)};\\n\`);
-}
-let stale = 0;
-const present = existsSync("src/templates") ? readdirSync("src/templates") : [];
-for (const path of present.map((name) => \`src/templates/\${name}\`)) {
-  if (wanted.has(path)) continue;
-  if (verify) { console.error(\`stale: \${path}\`); stale++; } else rmSync(path);
-}
-for (const [path, content] of wanted) {
-  if (existsSync(path) && readFileSync(path, "utf8") === content) continue;
-  if (verify) { console.error(\`stale: \${path}\`); stale++; continue; }
-  mkdirSync("src/templates", { recursive: true });
-  writeFileSync(path, content);
-}
-process.exit(stale > 0 ? 1 : 0);
-`;
+/** The code the ship runs in its worktree (T18's build, check and F9.7 tests), copied as is. */
+const shippedCode = [
+  "scripts/build-templates.ts",
+  "scripts/template-check.ts",
+  "test/templates.test.ts",
+  "test/lint/rules.ts",
+];
 
-/** A stand-in for F9.7's template tests: a subject containing "broken" fails. */
-const templateTest = `import { readdirSync, readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+const authCall = ["auth", "status", "--hostname", "github.com"];
 
-test("every template subject is ready", () => {
-  for (const project of readdirSync("templates")) {
-    for (const name of readdirSync(\`templates/\${project}\`)) {
-      const template = JSON.parse(readFileSync(\`templates/\${project}/\${name}\`, "utf8"));
-      expect(template.subject, \`\${project}/\${name}\`).not.toMatch(/broken/);
-    }
-  }
-});
-`;
+interface TemplateOptions {
+  readonly project?: string;
+  readonly url?: string;
+}
 
-function template(id: string, subject: string): string {
-  return `${JSON.stringify({ id, subject }, null, 2)}\n`;
+function template(id: string, subject: string, options: TemplateOptions = {}): string {
+  const value = {
+    id,
+    project: options.project ?? "shop",
+    name: `Test ${id}`,
+    description: "A template of the ship tests.",
+    theme: "dream-studio",
+    lang: "en",
+    variables: [],
+    subject,
+    preheader: "A mail of the ship tests.",
+    blocks: [
+      { type: "heading", text: subject },
+      { type: "paragraph", content: "Open the page to go on." },
+      { type: "button", label: "Open the page", url: options.url ?? "https://example.com/start" },
+    ],
+  };
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+/** The last line of a module built by `build-templates`, listing its constants. */
+function moduleList(constants: readonly string[]): string {
+  return `export const templates: readonly Template[] = [${constants.join(", ")}];`;
 }
 
 interface Fixture {
@@ -124,10 +124,15 @@ async function write(root: string, path: string, content: string): Promise<void>
   await writeFile(join(root, path), content);
 }
 
+async function buildModules(root: string): Promise<void> {
+  await run(process.execPath, ["scripts/build-templates.ts"], { cwd: root, env: testEnv() });
+}
+
 /**
- * A temporary repository with a bare `origin` holding its own build script and template
- * test, two templates of the project `shop` and their module, `node_modules` linked to this
- * checkout's; the studio context points at it with the `gh` stub.
+ * A temporary repository with a bare `origin`: this checkout's `src/` (without its generated
+ * modules) and the build and template tests the ship runs, two templates of the project
+ * `shop` and their module, `node_modules` linked to this checkout's; the studio context
+ * points at it with a `gh` stub.
  */
 async function makeFixture(gh?: (dir: string) => Promise<GhStub>): Promise<Fixture> {
   const dir = await mkdtemp(join(tmpdir(), "mail-kit-ship-test-"));
@@ -137,17 +142,24 @@ async function makeFixture(gh?: (dir: string) => Promise<GhStub>): Promise<Fixtu
   await mkdir(root);
   await git(dir, ["init", "--quiet", "--bare", "--initial-branch=main", origin]);
   await git(root, ["init", "--quiet", "--initial-branch=main"]);
+  const generated = join(repositoryRoot, "src", "templates");
+  await cp(join(repositoryRoot, "src"), join(root, "src"), {
+    recursive: true,
+    filter: (source) => source !== generated && !source.startsWith(`${generated}${sep}`),
+  });
+  for (const path of shippedCode) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await cp(join(repositoryRoot, path), join(root, path));
+  }
   const files: Record<string, string> = {
     "package.json": `${JSON.stringify({ private: true, type: "module" })}\n`,
     ".gitignore": "node_modules\n",
     "README.md": "# Registry\n",
-    "scripts/build-templates.ts": buildScript,
-    "test/templates.test.ts": templateTest,
     "templates/shop/receipt.json": template("receipt", "Your receipt"),
     "templates/shop/welcome.json": template("welcome", "Welcome"),
   };
   for (const [path, content] of Object.entries(files)) await write(root, path, content);
-  await run(process.execPath, ["scripts/build-templates.ts"], { cwd: root, env: testEnv() });
+  await buildModules(root);
   await symlink(join(repositoryRoot, "node_modules"), join(root, "node_modules"), "dir");
   await git(root, ["add", "--all"]);
   await git(root, ["commit", "--quiet", "--message", "test: initial registry"]);
@@ -169,30 +181,69 @@ async function makeFixture(gh?: (dir: string) => Promise<GhStub>): Promise<Fixtu
   return { dir, root, origin, gh: stub, ctx };
 }
 
-/** A `gh` that signs in but fails `gh pr create`, as GitHub refusing the pull request. */
-async function failingPrStub(dir: string): Promise<GhStub> {
-  const bin = join(dir, "bin-failing-pr");
+interface ScriptedGh {
+  /** JavaScript run on `gh auth status`, given the fixture's folder. */
+  readonly onAuth?: (dir: string) => string;
+  readonly prStdout?: string;
+  readonly prStderr?: string;
+  readonly prExit?: number;
+}
+
+/** A `gh` stub that signs in, then answers `gh pr create` as told. */
+function scriptedGh(script: ScriptedGh): (dir: string) => Promise<GhStub> {
+  return async (dir) => {
+    const bin = join(dir, "bin-scripted");
+    await mkdir(bin);
+    const path = join(bin, "gh");
+    const log = join(bin, "gh-calls.jsonl");
+    await writeFile(
+      path,
+      [
+        `#!${process.execPath}`,
+        'const { appendFileSync } = require("node:fs");',
+        `appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + "\\n");`,
+        'if (process.argv[2] === "pr") {',
+        `  process.stdout.write(${JSON.stringify(script.prStdout ?? "")});`,
+        `  process.stderr.write(${JSON.stringify(script.prStderr ?? "")});`,
+        `  process.exit(${script.prExit ?? 0});`,
+        "}",
+        script.onAuth?.(dir) ?? "",
+        'process.stdout.write("Logged in to github.com\\n");',
+        "",
+      ].join("\n"),
+    );
+    await chmod(path, 0o755);
+    const calls = async (): Promise<string[][]> =>
+      (await readFile(log, "utf8"))
+        .split("\n")
+        .filter((line) => line !== "")
+        .map((line) => JSON.parse(line) as string[]);
+    return { path, calls };
+  };
+}
+
+/** A `git` that refuses the commands starting with `refused` and runs every other one. */
+async function refusingGit(dir: string, refused: readonly string[]): Promise<string> {
+  const bin = join(dir, "bin-git");
   await mkdir(bin);
-  const path = join(bin, "gh");
-  const log = join(bin, "gh-calls.jsonl");
+  const path = join(bin, "git");
   await writeFile(
     path,
     [
       `#!${process.execPath}`,
-      'const { appendFileSync } = require("node:fs");',
-      `appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + "\\n");`,
-      'if (process.argv[2] === "pr") { process.stderr.write("GraphQL: refused by the test stub\\n"); process.exit(1); }',
-      'process.stdout.write("Logged in to github.com\\n");',
+      'const { spawnSync } = require("node:child_process");',
+      "const args = process.argv.slice(2);",
+      `if (${JSON.stringify(refused)}.every((word, index) => args[index] === word)) {`,
+      '  process.stderr.write("fatal: refused by the test wrapper\\n");',
+      "  process.exit(1);",
+      "}",
+      'const result = spawnSync("git", args, { stdio: "inherit" });',
+      "process.exit(result.status ?? 1);",
       "",
     ].join("\n"),
   );
   await chmod(path, 0o755);
-  const calls = async (): Promise<string[][]> =>
-    (await readFile(log, "utf8"))
-      .split("\n")
-      .filter((line) => line !== "")
-      .map((line) => JSON.parse(line) as string[]);
-  return { path, calls };
+  return path;
 }
 
 /** What ship must leave as it was in the owner's checkout (F12.2, decision 19). */
@@ -285,12 +336,12 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
       "A\ttemplates/shop/reset.json",
       "M\ttemplates/shop/welcome.json",
     ]);
-    expect(await git(fixture.origin, ["show", `${branch}:src/templates/shop.ts`])).toBe(
-      'export const ids = ["receipt","reset","welcome"];\n',
-    );
+    const module = await git(fixture.origin, ["show", `${branch}:src/templates/shop.ts`]);
+    expect(module).toContain(moduleList(["receipt", "reset", "welcome"]));
+    expect(module).toContain('"subject": "Welcome aboard"');
 
     const calls = await fixture.gh.calls();
-    expect(calls[0]).toEqual(["auth", "status"]);
+    expect(calls[0]).toEqual(authCall);
     expect(calls[1]?.slice(0, 9)).toEqual([
       "pr",
       "create",
@@ -327,8 +378,7 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
     expect(result.branch).toBe(branch);
     expect(await ownerState(fixture.root)).toEqual(before);
     const names = await git(fixture.origin, ["diff", "--name-only", "main", branch]);
-    // The subject alone changed, so the rebuilt module (ids only) is the same.
-    expect(names).toBe("templates/shop/receipt.json\n");
+    expect(names).toBe("src/templates/shop.ts\ntemplates/shop/receipt.json\n");
     expect(await git(fixture.origin, ["show", `${branch}:README.md`])).toBe("# Registry\n");
   });
 
@@ -348,14 +398,38 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
       "M\tsrc/templates/shop.ts",
       "D\ttemplates/shop/receipt.json",
     ]);
-    expect(await git(fixture.origin, ["show", `${branch}:src/templates/shop.ts`])).toBe(
-      'export const ids = ["welcome"];\n',
+    expect(await git(fixture.origin, ["show", `${branch}:src/templates/shop.ts`])).toContain(
+      moduleList(["welcome"]),
     );
   });
 
-  it("F12.3: a failing check pushes nothing and removes the worktree and the branch", async () => {
+  it("ships a rebuilt module alone, titled with its project", async () => {
     const fixture = await makeFixture();
-    await write(fixture.root, "templates/shop/welcome.json", template("welcome", "A broken one"));
+    await write(fixture.root, "templates/shop/welcome.json", template("welcome", "Welcome back"));
+    await git(fixture.root, ["commit", "--quiet", "--all", "--message", "test: no rebuild"]);
+    await git(fixture.root, ["push", "--quiet", "origin", "main"]);
+    await buildModules(fixture.root);
+    const files = await changed(fixture);
+    expect(files).toEqual(["src/templates/shop.ts"]);
+
+    await ship(files, fixture.ctx);
+
+    expect(await git(fixture.origin, ["log", "-1", "--format=%s", branch])).toBe(
+      "feat(templates): shop\n",
+    );
+    const names = await git(fixture.origin, ["diff", "--name-only", "main", branch]);
+    expect(names).toBe("src/templates/shop.ts\n");
+    expect((await fixture.gh.calls())[1]?.[8]).toBe("feat(templates): shop");
+  });
+
+  it("F12.3: a failing template test pushes nothing and removes the worktree and the branch", async () => {
+    const fixture = await makeFixture();
+    // The build does not check a block URL's scheme (a placeholder may hold it); F9.7 renders it.
+    await write(
+      fixture.root,
+      "templates/shop/welcome.json",
+      template("welcome", "Welcome", { url: "ftp://example.com/start" }),
+    );
 
     const error = await shipError(ship(await changed(fixture), fixture.ctx));
 
@@ -364,12 +438,12 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
     const body = error.toBody().error;
     expect(body.code).toBe("ship_failed");
     expect(body.step).toBe("test");
-    expect(String(body.output)).toContain("every template subject is ready");
+    expect(String(body.output)).toContain("templates/shop/welcome.json passes the F4 rules");
     expect(body.branch).toBeUndefined();
     expect(await studioBranches(fixture.origin)).toBe("");
     expect(await studioBranches(fixture.root)).toBe("");
     expect(await worktrees(fixture.root)).toBe(1);
-    expect((await fixture.gh.calls()).map((call) => call[0])).toEqual(["auth"]);
+    expect(await fixture.gh.calls()).toEqual([authCall]);
   });
 
   it("F12.3: a template the build refuses stops at the build step", async () => {
@@ -379,7 +453,9 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
     const error = await shipError(ship(await changed(fixture), fixture.ctx));
 
     expect(error.step).toBe("build");
-    expect(error.toBody().error.output).toBe("templates/shop/welcome.json: not valid JSON");
+    expect(String(error.toBody().error.output)).toMatch(
+      /^templates\/shop\/welcome\.json: : Not valid JSON/,
+    );
     expect(await studioBranches(fixture.origin)).toBe("");
     expect(await studioBranches(fixture.root)).toBe("");
     expect(await worktrees(fixture.root)).toBe(1);
@@ -395,7 +471,7 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
 
     expect(error.step).toBe("pull-request");
     expect(error.toBody().error.output).toBe("You are not logged into any GitHub hosts.");
-    expect(await fixture.gh.calls()).toEqual([["auth", "status"]]);
+    expect(await fixture.gh.calls()).toEqual([authCall]);
     expect(await studioBranches(fixture.origin)).toBe("");
     expect(await studioBranches(fixture.root)).toBe("");
     expect(await worktrees(fixture.root)).toBe(1);
@@ -422,6 +498,80 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
     expect(await worktrees(fixture.root)).toBe(1);
   });
 
+  it("F12.3: a worktree git does not remove is pruned, its branch deleted, and the answer says so", async () => {
+    const fixture = await makeFixture();
+    const ctx = { ...fixture.ctx, git: await refusingGit(fixture.dir, ["worktree", "remove"]) };
+    await write(fixture.root, "templates/shop/welcome.json", "{ not json");
+
+    const error = await shipError(ship(await changed(fixture), ctx));
+
+    expect(error.step).toBe("build");
+    const body = error.toBody().error;
+    const output = String(body.output);
+    expect(output).toMatch(/^templates\/shop\/welcome\.json: : Not valid JSON/);
+    expect(output).toMatch(
+      /\nThe worktree \S+ was not removed: fatal: refused by the test wrapper$/,
+    );
+    expect(body.branch).toBeUndefined();
+    expect(await studioBranches(fixture.root)).toBe("");
+    expect(await worktrees(fixture.root)).toBe(1);
+  });
+
+  it("F12.3: a branch git does not delete is kept and named in the answer", async () => {
+    const fixture = await makeFixture();
+    const ctx = {
+      ...fixture.ctx,
+      git: await refusingGit(fixture.dir, ["branch", "--quiet", "-D"]),
+    };
+    await write(fixture.root, "templates/shop/welcome.json", "{ not json");
+
+    const error = await shipError(ship(await changed(fixture), ctx));
+
+    expect(error.step).toBe("build");
+    const body = error.toBody().error;
+    expect(body.branch).toBe(branch);
+    expect(String(body.output)).toContain(
+      `\nThe local branch ${branch} was kept; delete it with git branch -D ${branch}: fatal: refused by the test wrapper`,
+    );
+    expect(await studioBranches(fixture.root)).toBe(`refs/heads/${branch}\n`);
+    expect(await studioBranches(fixture.origin)).toBe("");
+    expect(await worktrees(fixture.root)).toBe(1);
+  });
+
+  it("F12.4: a shipped change whose local branch stays says so after the release notice", async () => {
+    const fixture = await makeFixture();
+    const ctx = {
+      ...fixture.ctx,
+      git: await refusingGit(fixture.dir, ["branch", "--quiet", "-D"]),
+    };
+    await write(fixture.root, "templates/shop/welcome.json", template("welcome", "Hello"));
+
+    const result = await ship(await changed(fixture), ctx);
+
+    expect(result.url).toBe("https://github.com/example/mail-kit/pull/1");
+    expect(result.notice).toBe(
+      `${RELEASE_NOTICE}\nThe local branch ${branch} was kept; delete it with git branch -D ${branch}: fatal: refused by the test wrapper`,
+    );
+    expect(await studioBranches(fixture.origin)).toBe(`refs/heads/${branch}\n`);
+    expect(await worktrees(fixture.root)).toBe(1);
+  });
+
+  it("a branch of the same name stops at the worktree step and is left as it was", async () => {
+    const fixture = await makeFixture();
+    await write(fixture.root, "templates/shop/welcome.json", template("welcome", "Hello"));
+    await git(fixture.root, ["branch", branch]);
+    const before = await git(fixture.root, ["rev-parse", branch]);
+
+    const error = await shipError(ship(await changed(fixture), fixture.ctx));
+
+    expect(error.step).toBe("worktree");
+    expect(String(error.toBody().error.output)).toMatch(/already exists/);
+    expect(error.toBody().error.branch).toBeUndefined();
+    expect(await git(fixture.root, ["rev-parse", branch])).toBe(before);
+    expect(await studioBranches(fixture.origin)).toBe("");
+    expect(await worktrees(fixture.root)).toBe(1);
+  });
+
   it("a push refused after the commit keeps the local branch and names it", async () => {
     const fixture = await makeFixture();
     const hook = join(fixture.origin, "hooks", "pre-receive");
@@ -441,11 +591,13 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
     );
     expect(await studioBranches(fixture.origin)).toBe("");
     expect(await worktrees(fixture.root)).toBe(1);
-    expect((await fixture.gh.calls()).map((call) => call[0])).toEqual(["auth"]);
+    expect(await fixture.gh.calls()).toEqual([authCall]);
   });
 
   it("gh failing after the push keeps the local branch and names it", async () => {
-    const fixture = await makeFixture(failingPrStub);
+    const fixture = await makeFixture(
+      scriptedGh({ prStderr: "GraphQL: refused by the test stub\n", prExit: 1 }),
+    );
     await write(fixture.root, "templates/shop/welcome.json", template("welcome", "Hello"));
 
     const error = await shipError(ship(await changed(fixture), fixture.ctx));
@@ -454,6 +606,21 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
     const body = error.toBody().error;
     expect(body.branch).toBe(branch);
     expect(body.output).toBe("GraphQL: refused by the test stub");
+    expect(await studioBranches(fixture.root)).toBe(`refs/heads/${branch}\n`);
+    expect(await studioBranches(fixture.origin)).toBe(`refs/heads/${branch}\n`);
+    expect(await worktrees(fixture.root)).toBe(1);
+  });
+
+  it("gh answering no https URL keeps the pushed branch and names it", async () => {
+    const fixture = await makeFixture(scriptedGh({ prStdout: "Draft created\n" }));
+    await write(fixture.root, "templates/shop/welcome.json", template("welcome", "Hello"));
+
+    const error = await shipError(ship(await changed(fixture), fixture.ctx));
+
+    expect(error.step).toBe("pull-request");
+    const body = error.toBody().error;
+    expect(body.branch).toBe(branch);
+    expect(body.output).toBe("Draft created");
     expect(await studioBranches(fixture.root)).toBe(`refs/heads/${branch}\n`);
     expect(await studioBranches(fixture.origin)).toBe(`refs/heads/${branch}\n`);
     expect(await worktrees(fixture.root)).toBe(1);
@@ -505,6 +672,30 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
 
     expect(error.step).toBe("copy");
     expect(error.toBody().error.output).toBe("templates/shop/welcome.json is not a regular file.");
+    expect(await studioBranches(fixture.origin)).toBe("");
+    expect(await studioBranches(fixture.root)).toBe("");
+    expect(await worktrees(fixture.root)).toBe(1);
+  });
+
+  it("refuses a project folder swapped for a link after the listing", async () => {
+    // The swap runs inside `gh auth status`: after the list is checked, before the copy.
+    const swap = (dir: string): string => {
+      const folder = join(dir, "work", "templates", "news");
+      const moved = join(dir, "outside-news");
+      return `require("node:fs").renameSync(${JSON.stringify(folder)}, ${JSON.stringify(moved)}); require("node:fs").symlinkSync(${JSON.stringify(moved)}, ${JSON.stringify(folder)});`;
+    };
+    const fixture = await makeFixture(scriptedGh({ onAuth: swap }));
+    await write(
+      fixture.root,
+      "templates/news/digest.json",
+      template("digest", "Your digest", { project: "news" }),
+    );
+    expect(await changed(fixture)).toEqual(["templates/news/digest.json"]);
+
+    const error = await shipError(ship(["templates/news/digest.json"], fixture.ctx));
+
+    expect(error.step).toBe("copy");
+    expect(error.toBody().error.output).toBe("templates/news/digest.json lies outside templates/.");
     expect(await studioBranches(fixture.origin)).toBe("");
     expect(await studioBranches(fixture.root)).toBe("");
     expect(await worktrees(fixture.root)).toBe(1);

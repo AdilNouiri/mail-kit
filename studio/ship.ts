@@ -1,7 +1,19 @@
 import { execFile } from "node:child_process";
-import { copyFile, lstat, mkdir, mkdtemp, realpath, rm, symlink, unlink } from "node:fs/promises";
+import { constants } from "node:fs";
+import {
+  type FileHandle,
+  lstat,
+  mkdir,
+  mkdtemp,
+  open,
+  realpath,
+  rm,
+  symlink,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { changedFiles } from "./store.ts";
 import { type ShipResult, type ShipStep, type StudioContext, StudioError } from "./types.ts";
 
@@ -147,32 +159,120 @@ function childEnv(ctx: StudioContext): NodeJS.ProcessEnv {
   return env;
 }
 
+/** No final link is followed; a FIFO opens at once instead of blocking, then fails `isFile`. */
+const SOURCE_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+
 /**
- * The file to copy, or null when it was deleted. Only a regular file whose real folder is
- * `templates/<project>/` is copied: a symbolic link could push any file of the Mac.
+ * The template's bytes, or null when it was deleted. Everything is checked on, and read
+ * from, one open handle, so a symbolic link swapped in after a check is never read: only a
+ * regular file whose real folder is `templates/<project>/` is copied, since a link could
+ * push any file of the Mac.
  */
-async function sourceFile(root: string, file: ShipFile): Promise<string | null> {
+async function readSource(root: string, file: ShipFile): Promise<Buffer | null> {
   const source = join(root, file.path);
-  let regular: boolean;
+  let handle: FileHandle;
   try {
-    regular = (await lstat(source)).isFile();
+    handle = await open(source, SOURCE_FLAGS);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return null;
+    if (code === "ELOOP" || code === "EMLINK") {
+      throw new ShipError("copy", `${file.path} is not a regular file.`);
+    }
     throw new ShipError("copy", `${file.path}: ${(error as Error).message}`);
   }
-  if (!regular) throw new ShipError("copy", `${file.path} is not a regular file.`);
-  const folder = await realpath(dirname(source));
-  const expected = join(await realpath(root), "templates", file.project);
-  if (folder !== expected) throw new ShipError("copy", `${file.path} lies outside templates/.`);
-  return source;
+  try {
+    const opened = await handle.stat();
+    if (!opened.isFile()) throw new ShipError("copy", `${file.path} is not a regular file.`);
+    const folder = join(await realpath(root), "templates", file.project);
+    const listed = await lstat(join(folder, basename(file.path)));
+    if (
+      (await realpath(dirname(source))) !== folder ||
+      listed.dev !== opened.dev ||
+      listed.ino !== opened.ino
+    ) {
+      throw new ShipError("copy", `${file.path} lies outside templates/.`);
+    }
+    return await handle.readFile();
+  } catch (error) {
+    if (error instanceof ShipError) throw error;
+    throw new ShipError("copy", `${file.path}: ${(error as Error).message}`);
+  } finally {
+    await handle.close();
+  }
+}
+
+interface Workspace {
+  readonly temporary: string;
+  readonly worktree: string;
+  readonly branch: string;
+  /** The worktree and its branch exist, so cleaning up removes them. */
+  created: boolean;
+  /** A commit exists that was not pushed or has no pull request: the branch stays. */
+  keepBranch: boolean;
+}
+
+interface Cleanup {
+  /** One line per worktree, folder or branch that could not be removed. */
+  readonly problems: readonly string[];
+  readonly branchLeft: boolean;
+}
+
+type Git = (cwd: string, args: readonly string[]) => Promise<CommandResult>;
+
+/** Removes the worktree, its folder and, unless kept, its branch; never throws. */
+async function cleanUp(space: Workspace, git: Git, root: string): Promise<Cleanup> {
+  const problems: string[] = [];
+  let removed = true;
+  if (space.created) {
+    // Unlinked first so neither git nor `rm` walks into the owner's `node_modules`.
+    await unlink(join(space.worktree, "node_modules")).catch(() => undefined);
+    const result = await git(root, ["worktree", "remove", "--force", space.worktree]);
+    if (!result.ok) {
+      removed = false;
+      problems.push(`The worktree ${space.worktree} was not removed: ${lastOutput(result.output)}`);
+    }
+  }
+  try {
+    await rm(space.temporary, { recursive: true, force: true });
+  } catch (error) {
+    problems.push(`The folder ${space.temporary} was not removed: ${(error as Error).message}`);
+  }
+  // git still lists a worktree whose remove failed, and refuses to delete its branch.
+  if (!removed) await git(root, ["worktree", "prune"]);
+  let branchLeft = space.created && space.keepBranch;
+  if (space.created && !space.keepBranch) {
+    const deleted = await git(root, ["branch", "--quiet", "-D", space.branch]);
+    if (!deleted.ok) {
+      branchLeft = true;
+      problems.push(
+        `The local branch ${space.branch} was kept; delete it with git branch -D ${space.branch}: ${lastOutput(deleted.output)}`,
+      );
+    }
+  }
+  return { problems, branchLeft };
+}
+
+/** The failure, with what cleaning up left behind added to its output and branch. */
+function withCleanup(error: unknown, cleanup: Cleanup, branch: string): unknown {
+  if (!(error instanceof ShipError)) return error;
+  if (cleanup.problems.length === 0 && !cleanup.branchLeft) return error;
+  const output = error.details?.output;
+  const lines = [typeof output === "string" ? output : "", ...cleanup.problems];
+  return new ShipError(
+    error.step,
+    lastOutput(lines.filter((line) => line !== "").join("\n")),
+    cleanup.branchLeft ? branch : undefined,
+  );
 }
 
 /**
  * Ships `files` (equal to `changedFiles(ctx)`, else a 409) as a draft pull request (F12):
  * a temporary worktree from `origin/main` on `studio/<yyyymmdd-hhmmss>` from `ctx.now()`,
  * the files copied or removed, `src/templates/` rebuilt, `--verify` and the template tests,
- * commit, push, `gh pr create --draft`; the worktree removed in `finally`. Throws
- * `ShipError` with the failing step; `branch` is set when a commit was kept.
+ * commit, push, `gh pr create --draft`; the worktree removed after any outcome. Throws
+ * `ShipError` with the failing step; `branch` is set when the local branch was kept. What
+ * cleaning up could not remove is added to the error's output, or to `notice` on success.
  */
 export async function ship(files: readonly string[], ctx: StudioContext): Promise<ShipResult> {
   if (running.has(ctx.root)) {
@@ -215,11 +315,15 @@ async function shipOnce(files: readonly string[], ctx: StudioContext): Promise<S
     if (!result.ok) throw new ShipError(name, lastOutput(result.output), branch);
     return result;
   };
-  const git = (cwd: string, args: readonly string[]): Promise<CommandResult> =>
-    runCommand({ file: ctx.git, args, cwd }, env);
+  const git: Git = (cwd, args) => runCommand({ file: ctx.git, args, cwd }, env);
 
   // Before anything is fetched or pushed, so a missing sign-in pushes nothing (F12.3).
-  await step("pull-request", { file: ctx.gh, args: ["auth", "status"], cwd: ctx.root });
+  // `--hostname`: a bad token for another configured host must not refuse a GitHub ship.
+  await step("pull-request", {
+    file: ctx.gh,
+    args: ["auth", "status", "--hostname", "github.com"],
+    cwd: ctx.root,
+  });
   await step("fetch", {
     file: ctx.git,
     args: ["fetch", "--quiet", "origin", "main"],
@@ -228,149 +332,163 @@ async function shipOnce(files: readonly string[], ctx: StudioContext): Promise<S
 
   const branch = branchName(ctx.now());
   const temporary = await mkdtemp(join(tmpdir(), "mail-kit-ship-"));
-  const worktree = join(temporary, "worktree");
-  let created = false;
-  let keepBranch = false;
+  const space: Workspace = {
+    temporary,
+    worktree: join(temporary, "worktree"),
+    branch,
+    created: false,
+    keepBranch: false,
+  };
+  let outcome: { readonly result: ShipResult } | { readonly error: unknown };
   try {
-    await step("worktree", {
-      file: ctx.git,
-      args: ["worktree", "add", "--quiet", "--no-track", "-b", branch, worktree, "origin/main"],
-      cwd: ctx.root,
-    });
-    created = true;
-    try {
-      await symlink(join(ctx.root, "node_modules"), join(worktree, "node_modules"), "dir");
-    } catch (error) {
-      throw new ShipError("worktree", `node_modules: ${(error as Error).message}`);
-    }
-
-    const templates = parsed.filter((file) => file.kind === "template");
-    const added: string[] = [];
-    for (const file of templates) {
-      const source = await sourceFile(ctx.root, file);
-      if (source === null) {
-        await step("copy", {
-          file: ctx.git,
-          args: ["rm", "--quiet", "--ignore-unmatch", "--", file.path],
-          cwd: worktree,
-        });
-        continue;
-      }
-      try {
-        await mkdir(join(worktree, "templates", file.project), { recursive: true });
-        await copyFile(source, join(worktree, file.path));
-      } catch (error) {
-        throw new ShipError("copy", `${file.path}: ${(error as Error).message}`);
-      }
-      added.push(file.path);
-    }
-
-    const build = "scripts/build-templates.ts";
-    await step("build", { file: ctx.node, args: [build], cwd: worktree, timeout: CHECK_TIMEOUT });
-    await step("verify", {
-      file: ctx.node,
-      args: [build, "--verify"],
-      cwd: worktree,
-      timeout: CHECK_TIMEOUT,
-    });
-    await step("test", {
-      file: ctx.node,
-      args: ["node_modules/vitest/vitest.mjs", "run", "test/templates.test.ts"],
-      cwd: worktree,
-      timeout: CHECK_TIMEOUT,
-    });
-
-    const modules = await step("commit", {
-      file: ctx.git,
-      args: ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "src/templates"],
-      cwd: worktree,
-    });
-    for (const entry of modules.stdout.split("\0")) {
-      if (entry === "") continue;
-      const path = entry.slice(3);
-      if (parseFile(path)?.kind !== "module") {
-        throw new ShipError("build", `The build wrote an unexpected file: ${path}`);
-      }
-      added.push(path);
-    }
-    if (added.length > 0) {
-      await step("commit", { file: ctx.git, args: ["add", "--", ...added], cwd: worktree });
-    }
-    if ((await git(worktree, ["diff", "--cached", "--quiet"])).ok) {
-      throw new ShipError("commit", "Nothing differs from origin/main after the rebuild.");
-    }
-
-    const ids = [...new Set(templates.map((file) => file.id))].sort();
-    const names = ids.length > 0 ? ids : [...new Set(parsed.map((file) => file.project))].sort();
-    const title = commitTitle(names);
-    await step("commit", {
-      file: ctx.git,
-      args: ["commit", "--quiet", "--message", title],
-      cwd: worktree,
-    });
-
-    // From here the commit exists: a failure keeps the local branch for a retry.
-    keepBranch = true;
-    await step(
-      "push",
-      {
-        file: ctx.git,
-        args: ["push", "--quiet", "origin", `refs/heads/${branch}:refs/heads/${branch}`],
-        cwd: worktree,
-      },
-      branch,
-    );
-    const body = [
-      "Shipped from the mail-kit studio.",
-      "",
-      "Files:",
-      "",
-      ...parsed.map((file) => `- \`${file.path}\``),
-      "",
-      RELEASE_NOTICE,
-      "",
-    ].join("\n");
-    const opened = await step(
-      "pull-request",
-      {
-        file: ctx.gh,
-        args: [
-          "pr",
-          "create",
-          "--draft",
-          "--base",
-          "main",
-          "--head",
-          branch,
-          "--title",
-          title,
-          "--body",
-          body,
-        ],
-        cwd: worktree,
-      },
-      branch,
-    );
-    const url = opened.stdout
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line !== "")
-      .at(-1);
-    if (url === undefined || !/^https:\/\/\S+$/.test(url)) {
-      throw new ShipError(
-        "pull-request",
-        lastOutput(opened.output) || "gh printed no URL.",
-        branch,
-      );
-    }
-    keepBranch = false;
-    return { branch, url, notice: RELEASE_NOTICE };
-  } finally {
-    if (created) {
-      await unlink(join(worktree, "node_modules")).catch(() => undefined);
-      await git(ctx.root, ["worktree", "remove", "--force", worktree]);
-    }
-    await rm(temporary, { recursive: true, force: true });
-    if (created && !keepBranch) await git(ctx.root, ["branch", "--quiet", "-D", branch]);
+    outcome = { result: await shipFrom(space, parsed, ctx, step, git) };
+  } catch (error) {
+    outcome = { error };
   }
+  const cleanup = await cleanUp(space, git, ctx.root);
+  if ("error" in outcome) throw withCleanup(outcome.error, cleanup, branch);
+  if (cleanup.problems.length === 0) return outcome.result;
+  return { ...outcome.result, notice: [RELEASE_NOTICE, ...cleanup.problems].join("\n") };
+}
+
+type Step = (name: ShipStep, command: Command, branch?: string) => Promise<CommandResult>;
+
+/** The steps inside the worktree, from its creation to the pull request's URL. */
+async function shipFrom(
+  space: Workspace,
+  parsed: readonly ShipFile[],
+  ctx: StudioContext,
+  step: Step,
+  git: Git,
+): Promise<ShipResult> {
+  const { branch, worktree } = space;
+  await step("worktree", {
+    file: ctx.git,
+    args: ["worktree", "add", "--quiet", "--no-track", "-b", branch, worktree, "origin/main"],
+    cwd: ctx.root,
+  });
+  space.created = true;
+  try {
+    await symlink(join(ctx.root, "node_modules"), join(worktree, "node_modules"), "dir");
+  } catch (error) {
+    throw new ShipError("worktree", `node_modules: ${(error as Error).message}`);
+  }
+
+  const templates = parsed.filter((file) => file.kind === "template");
+  const added: string[] = [];
+  for (const file of templates) {
+    const bytes = await readSource(ctx.root, file);
+    if (bytes === null) {
+      await step("copy", {
+        file: ctx.git,
+        args: ["rm", "--quiet", "--ignore-unmatch", "--", file.path],
+        cwd: worktree,
+      });
+      continue;
+    }
+    try {
+      await mkdir(join(worktree, "templates", file.project), { recursive: true });
+      await writeFile(join(worktree, file.path), bytes);
+    } catch (error) {
+      throw new ShipError("copy", `${file.path}: ${(error as Error).message}`);
+    }
+    added.push(file.path);
+  }
+
+  const build = "scripts/build-templates.ts";
+  await step("build", { file: ctx.node, args: [build], cwd: worktree, timeout: CHECK_TIMEOUT });
+  await step("verify", {
+    file: ctx.node,
+    args: [build, "--verify"],
+    cwd: worktree,
+    timeout: CHECK_TIMEOUT,
+  });
+  await step("test", {
+    file: ctx.node,
+    args: ["node_modules/vitest/vitest.mjs", "run", "test/templates.test.ts"],
+    cwd: worktree,
+    timeout: CHECK_TIMEOUT,
+  });
+
+  const modules = await step("commit", {
+    file: ctx.git,
+    args: ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "src/templates"],
+    cwd: worktree,
+  });
+  for (const entry of modules.stdout.split("\0")) {
+    if (entry === "") continue;
+    const path = entry.slice(3);
+    if (parseFile(path)?.kind !== "module") {
+      throw new ShipError("build", `The build wrote an unexpected file: ${path}`);
+    }
+    added.push(path);
+  }
+  if (added.length > 0) {
+    await step("commit", { file: ctx.git, args: ["add", "--", ...added], cwd: worktree });
+  }
+  if ((await git(worktree, ["diff", "--cached", "--quiet"])).ok) {
+    throw new ShipError("commit", "Nothing differs from origin/main after the rebuild.");
+  }
+
+  const ids = [...new Set(templates.map((file) => file.id))].sort();
+  const names = ids.length > 0 ? ids : [...new Set(parsed.map((file) => file.project))].sort();
+  const title = commitTitle(names);
+  await step("commit", {
+    file: ctx.git,
+    args: ["commit", "--quiet", "--message", title],
+    cwd: worktree,
+  });
+
+  // From here the commit exists: a failure keeps the local branch for a retry.
+  space.keepBranch = true;
+  await step(
+    "push",
+    {
+      file: ctx.git,
+      args: ["push", "--quiet", "origin", `refs/heads/${branch}:refs/heads/${branch}`],
+      cwd: worktree,
+    },
+    branch,
+  );
+  const body = [
+    "Shipped from the mail-kit studio.",
+    "",
+    "Files:",
+    "",
+    ...parsed.map((file) => `- \`${file.path}\``),
+    "",
+    RELEASE_NOTICE,
+    "",
+  ].join("\n");
+  const opened = await step(
+    "pull-request",
+    {
+      file: ctx.gh,
+      args: [
+        "pr",
+        "create",
+        "--draft",
+        "--base",
+        "main",
+        "--head",
+        branch,
+        "--title",
+        title,
+        "--body",
+        body,
+      ],
+      cwd: worktree,
+    },
+    branch,
+  );
+  const url = opened.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .at(-1);
+  if (url === undefined || !/^https:\/\/\S+$/.test(url)) {
+    throw new ShipError("pull-request", lastOutput(opened.output) || "gh printed no URL.", branch);
+  }
+  space.keepBranch = false;
+  return { branch, url, notice: RELEASE_NOTICE };
 }
