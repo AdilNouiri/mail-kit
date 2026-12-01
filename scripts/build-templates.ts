@@ -73,8 +73,8 @@ async function linkErrors(root: string, paths: readonly string[]): Promise<Templ
 async function writeModule(file: string, text: string): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
   const partial = `${file}.${randomUUID()}.tmp`;
-  await writeFile(partial, text, { flag: "wx" });
   try {
+    await writeFile(partial, text, { flag: "wx" });
     await rename(partial, file);
   } catch (error) {
     await rm(partial, { force: true });

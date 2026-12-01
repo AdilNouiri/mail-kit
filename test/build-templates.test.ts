@@ -11,15 +11,33 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTemplates, main } from "../scripts/build-templates.ts";
 import { checkTemplate, constantName } from "../scripts/template-check.ts";
+
+const failTemporaryWrite = vi.hoisted(() => ({ on: false }));
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    writeFile: async (...args: Parameters<typeof actual.writeFile>) => {
+      const [path, , options] = args;
+      if (!failTemporaryWrite.on || !String(path).endsWith(".tmp"))
+        return actual.writeFile(...args);
+      // The file is created, then the disk fills: what a failed write leaves behind.
+      await actual.writeFile(path, "", options);
+      throw Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
+    },
+  };
+});
 
 let root: string;
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "mail-kit-build-"));
 });
 afterEach(async () => {
+  failTemporaryWrite.on = false;
   await rm(root, { recursive: true, force: true });
 });
 
@@ -141,6 +159,33 @@ describe("F9.6 files compile to modules", () => {
       { path: "src/templates", field: "", message: expect.stringContaining("link") },
     ]);
     expect(await readdir(outside)).toEqual([]);
+  });
+
+  it("refuses a symbolic link at src and writes nothing", async () => {
+    const outside = join(root, "outside");
+    await mkdir(outside);
+    await symlink(outside, join(root, "src"));
+    await put("acme", "first", template("first"));
+    for (const verify of [false, true]) {
+      const result = await buildTemplates({ root, verify });
+      expect(result.modules).toEqual([]);
+      expect(result.errors).toEqual([
+        { path: "src", field: "", message: expect.stringContaining("link") },
+      ]);
+    }
+    expect(await readdir(outside)).toEqual([]);
+  });
+
+  it("removes its temporary file when the write fails", async () => {
+    await put("acme", "first", template("first"));
+    await buildTemplates({ root, verify: false });
+    const before = await readFile(modulePath("acme"), "utf8");
+    await put("acme", "first", template("first", "acme", { subject: "Changed" }));
+    failTemporaryWrite.on = true;
+    await expect(buildTemplates({ root, verify: false })).rejects.toThrow("ENOSPC");
+    failTemporaryWrite.on = false;
+    expect(await readdir(join(root, "src", "templates"))).toEqual(["acme.ts"]);
+    expect(await readFile(modulePath("acme"), "utf8")).toBe(before);
   });
 
   it("main exits 2 on a bad option", async () => {

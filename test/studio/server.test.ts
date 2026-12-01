@@ -217,7 +217,7 @@ describe("413 closes the connection", () => {
     ].join("\r\n");
   }
 
-  it("F10.1 a declared body over the limit: 413, Connection: close, the rest never read", async () => {
+  it("F10.1 a declared body over the limit: 413, Connection: close, then the close", async () => {
     const studio = await startStudio({
       port: 0,
       scanRoots: [missingScanRoot],
@@ -251,6 +251,42 @@ describe("413 closes the connection", () => {
       expect(result.text).toMatch(/^HTTP\/1\.1 413 /);
       expect(result.text.toLowerCase()).toContain("\r\nconnection: close\r\n");
       expect(result.closed).toBe(true);
+    } finally {
+      await studio.close();
+    }
+  });
+
+  it("F10.1 a request pipelined after a 413 never reaches its route", async () => {
+    let hits = 0;
+    const hit: Route = {
+      method: "GET",
+      path: "/hit",
+      handle: async () => {
+        hits++;
+        return jsonResponse(200, { hit: true });
+      },
+    };
+    const studio = await startStudio({
+      port: 0,
+      scanRoots: [missingScanRoot],
+      routes: registry([[echo, hit]]),
+    });
+    try {
+      const { port } = studio.ctx;
+      const chunk = `"${"x".repeat(513 * 1024)}`;
+      const second = [
+        "GET /hit HTTP/1.1",
+        `Host: 127.0.0.1:${port}`,
+        `Origin: http://127.0.0.1:${port}`,
+        "",
+        "",
+      ].join("\r\n");
+      const data = `${head(port, "Transfer-Encoding: chunked")}${chunk.length.toString(16)}\r\n${chunk}\r\n0\r\n\r\n${second}`;
+      const result = await exchange(port, data);
+      expect(result.text).toMatch(/^HTTP\/1\.1 413 /);
+      expect(result.text.match(/HTTP\/1\.1 \d{3} /g)).toHaveLength(1);
+      expect(result.closed).toBe(true);
+      expect(hits).toBe(0);
     } finally {
       await studio.close();
     }
