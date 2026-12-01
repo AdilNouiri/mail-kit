@@ -194,6 +194,31 @@ describe("F10.1 studio request guard", () => {
       body: { a: 1 },
     });
     expect(charset.status).toBe(200);
+    const localhostPage = await send(port, {
+      method: "PUT",
+      path: "/probe",
+      headers: { host: `localhost:${port}`, origin: `http://localhost:${port}` },
+      body: { a: 1 },
+    });
+    expect(localhostPage.status).toBe(200);
+  });
+
+  it("F10.1 refuses an Origin naming the other loopback address than the Host (403)", async () => {
+    const before = calls;
+    for (const [host, value] of [
+      [`localhost:${port}`, `http://127.0.0.1:${port}`],
+      [`127.0.0.1:${port}`, `http://localhost:${port}`],
+    ] as const) {
+      const response = await send(port, {
+        method: "PUT",
+        path: "/probe",
+        headers: { host, origin: value },
+        body: {},
+      });
+      expect(response.status, `${host} ${value}`).toBe(403);
+      expect(errorCode(response.body)).toBe("wrong_origin");
+    }
+    expect(calls).toBe(before);
   });
 
   it("F10.1 refuses a write without Origin, with a foreign one or with null (403)", async () => {

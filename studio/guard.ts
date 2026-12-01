@@ -42,7 +42,8 @@ function tooLarge(limit: number): StudioError {
 /**
  * Runs before any route (06-api 6.3, section 8): the `Host` must be `127.0.0.1:<port>` or
  * `localhost:<port>` exactly, sent once, and the request target a path (else 421); a
- * non-GET request needs one `Origin` equal to `ctx.origin` and one `Content-Type` whose
+ * non-GET request needs one `Origin` equal to `http://` + that `Host` (the studio page the
+ * write comes from, at either address) and one `Content-Type` whose
  * media type is `application/json` (else 403); a declared body over `MAX_BODY_BYTES` is a
  * 413, decided before any byte of it is read. Returns the refusal, or null to go on; it
  * never adds a CORS header, so a preflight gets a plain 403.
@@ -61,8 +62,8 @@ export function guard(request: IncomingMessage, ctx: StudioContext): StudioError
     );
   }
   if (request.method !== "GET") {
-    if (single(request, "origin") !== ctx.origin) {
-      return new StudioError(403, "wrong_origin", `A write must come from ${ctx.origin}.`);
+    if (single(request, "origin") !== `http://${host}`) {
+      return new StudioError(403, "wrong_origin", `A write must come from http://${host}.`);
     }
     if (!isJsonType(single(request, "content-type"))) {
       return new StudioError(403, "wrong_content_type", "A write must be application/json.");
