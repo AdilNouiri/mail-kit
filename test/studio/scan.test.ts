@@ -17,9 +17,13 @@ async function makeRepo(
 ): Promise<void> {
   await mkdir(dir, { recursive: true });
   await git(dir, ["init", "--quiet"]);
-  for (const [path, content] of Object.entries(files)) {
-    await mkdir(dirname(join(dir, path)), { recursive: true });
-    await writeFile(join(dir, path), content);
+  const entries = Object.entries(files);
+  const folders = new Set(entries.map(([path]) => dirname(join(dir, path))));
+  for (const folder of folders) await mkdir(folder, { recursive: true });
+  for (let i = 0; i < entries.length; i += 250) {
+    await Promise.all(
+      entries.slice(i, i + 250).map(([path, content]) => writeFile(join(dir, path), content)),
+    );
   }
   if (commit) await git(dir, ["add", "-A"]);
 }
@@ -46,6 +50,14 @@ const consumerFiles: Record<string, string> = {
     ["export const c = renderMail(theme, { subject: `Hi $", "{name}`, blocks: [] });"].join(""),
     "export const d = renderMail(theme, { subject: compute(), blocks: [] });",
   ].join("\n"),
+  "src/ns.ts": [
+    'import * as kit from "mail-kit";',
+    '// renderMail(theme, { subject: "In a line comment" });',
+    "/* renderMail(theme, {",
+    '     subject: "In a block comment" }); */',
+    'export const e = kit.renderMail(theme, { subject: "Via namespace", blocks: [] });',
+    'export const f = "https://example.com"; renderMail(theme, { subject: "After a URL" });',
+  ].join("\n"),
   "apps/web/package.json": JSON.stringify({ devDependencies: { resend: "4.0.0" } }),
 };
 
@@ -57,7 +69,7 @@ beforeAll(async () => {
     "src/mail.ts": 'renderMail("not ours");',
   });
   await makeRepo(join(base, "nested", "group", "other"), {
-    "package.json": JSON.stringify({ dependencies: { express: "5.0.0" } }),
+    "package.json": JSON.stringify({ dependencies: { resend: "4.0.0" } }),
   });
   await makeRepo(join(base, "skipme.noindex", "hidden"), {
     "package.json": JSON.stringify({ dependencies: { resend: "4.0.0" } }),
@@ -110,17 +122,23 @@ describe("scan", () => {
       ["consumer", "src/direct.ts", 4, "Your invoice"],
       ["consumer", "src/direct.ts", 5, null],
       ["consumer", "src/direct.ts", 6, null],
+      ["consumer", "src/ns.ts", 5, "Via namespace"],
+      ["consumer", "src/ns.ts", 6, "After a URL"],
     ]);
   });
 
   it("F10.6: lists a repository that sends without mail-kit with its dependencies", () => {
-    expect(result.otherSenders).toEqual([
-      {
-        name: "sender",
-        path: join(base, "sender"),
-        dependencies: ["resend", "nodemailer"],
-      },
-    ]);
+    expect(result.otherSenders.find((s) => s.name === "sender")).toEqual({
+      name: "sender",
+      path: join(base, "sender"),
+      dependencies: ["resend", "nodemailer"],
+    });
+  });
+
+  it("finds a repository at depth 3 and not at depth 4", () => {
+    const depth3 = join(base, "nested", "group", "other");
+    expect(result.otherSenders.map((s) => s.path)).toContain(depth3);
+    expect(result.otherSenders.map((s) => s.path)).not.toContain(join(base, "a", "b", "c", "deep"));
   });
 
   it("skips node_modules, .noindex, -wt, symbolic links and depth over 3", () => {
@@ -128,7 +146,9 @@ describe("scan", () => {
       ...result.consumers.map((c) => c.path),
       ...result.otherSenders.map((s) => s.path),
     ];
-    expect(paths.sort()).toEqual([join(base, "consumer"), join(base, "sender")].sort());
+    expect(paths.sort()).toEqual(
+      [join(base, "consumer"), join(base, "nested", "group", "other"), join(base, "sender")].sort(),
+    );
     expect(result.warnings).toEqual([]);
   });
 
@@ -165,20 +185,63 @@ describe("scan edge cases", () => {
     }
   });
 
+  async function bigRepo(root: string, sources: number): Promise<void> {
+    const files: Record<string, string> = {
+      "package.json": JSON.stringify({ dependencies: { "mail-kit": "^0.1.2" } }),
+    };
+    for (let i = 0; i < sources - 1; i += 1) files[`src/f${String(i).padStart(4, "0")}.ts`] = "";
+    files["src/zlast.ts"] = 'renderMail(t, { subject: "Last file" });';
+    await makeRepo(join(root, "big"), files);
+  }
+
   it("F10 edge: stops at 5,000 files per repository with a warning", async () => {
     const root = await mkdtemp(join(tmpdir(), "mail-kit-scan-cap-"));
     try {
-      const files: Record<string, string> = {
-        "package.json": JSON.stringify({ dependencies: { "mail-kit": "^0.1.2" } }),
-      };
-      for (let i = 0; i < 5000; i += 1) files[`src/f${String(i).padStart(4, "0")}.ts`] = "";
-      files["src/zlast.ts"] = 'renderMail(t, { subject: "Too late" });';
-      await makeRepo(join(root, "big"), files);
+      await bigRepo(root, 5001);
       const result = await scan([root], ctx);
       expect(result.consumers[0]?.tag).toBeNull();
       expect(result.codeMails).toEqual([]);
       expect(result.warnings).toHaveLength(1);
       expect(result.warnings[0]?.message).toMatch(/5000 files/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("F10 edge: exactly 5,000 files are all read, with no warning", async () => {
+    const root = await mkdtemp(join(tmpdir(), "mail-kit-scan-cap-"));
+    try {
+      await bigRepo(root, 5000);
+      const result = await scan([root], ctx);
+      expect(result.warnings).toEqual([]);
+      expect(result.codeMails.map((m) => m.subject)).toEqual(["Last file"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("never reads a tracked path whose real path leaves the repository", async () => {
+    const root = await mkdtemp(join(tmpdir(), "mail-kit-scan-link-"));
+    try {
+      const outside = join(root, "outside");
+      await mkdir(outside, { recursive: true });
+      await writeFile(join(outside, "leak.ts"), 'renderMail(t, { subject: "Leaked" });');
+      await writeFile(
+        join(outside, "package.json"),
+        JSON.stringify({ dependencies: { resend: "4.0.0" } }),
+      );
+      const repo = join(root, "repo");
+      await makeRepo(repo, {
+        "package.json": JSON.stringify({ dependencies: { "mail-kit": "github:x/mail-kit#v1" } }),
+        "src/inside.ts": 'renderMail(t, { subject: "Inside" });',
+      });
+      await symlink(join(outside, "leak.ts"), join(repo, "linked.ts"));
+      await git(repo, ["add", "linked.ts"]);
+      await rm(join(repo, "src"), { recursive: true });
+      await symlink(outside, join(repo, "src"));
+      const result = await scan([repo], ctx);
+      expect(result.consumers).toHaveLength(1);
+      expect(result.codeMails).toEqual([]);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

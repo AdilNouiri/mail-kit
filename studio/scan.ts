@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import type { Dirent } from "node:fs";
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
-import { basename, join, posix } from "node:path";
+import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { basename, dirname, join, posix, sep } from "node:path";
 import { promisify } from "node:util";
 import type {
   CodeMail,
@@ -78,10 +78,12 @@ async function trackedFiles(path: string, ctx: ScanContext): Promise<string[]> {
   return stdout.split("\0").filter((file) => file !== "");
 }
 
-async function readRegularFile(path: string): Promise<string | null> {
+async function readRegularFile(path: string, repositoryReal: string): Promise<string | null> {
   try {
     const info = await lstat(path);
     if (!info.isFile() || info.size > MAX_FILE_BYTES) return null;
+    const parent = await realpath(dirname(path));
+    if (parent !== repositoryReal && !parent.startsWith(repositoryReal + sep)) return null;
     return await readFile(path, "utf8");
   } catch {
     return null;
@@ -93,13 +95,17 @@ interface PackageInfo {
   dependencies: Record<string, string>;
 }
 
-async function readPackages(repository: string, files: readonly string[]): Promise<PackageInfo[]> {
+async function readPackages(
+  repository: string,
+  repositoryReal: string,
+  files: readonly string[],
+): Promise<PackageInfo[]> {
   const found: PackageInfo[] = [];
   const names = files
     .filter((file) => posix.basename(file) === "package.json")
     .sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
   for (const file of names) {
-    const text = await readRegularFile(join(repository, file));
+    const text = await readRegularFile(join(repository, file), repositoryReal);
     if (text === null) continue;
     let json: unknown;
     try {
@@ -126,6 +132,40 @@ function tagOf(version: string): string | null {
   if (hash === -1) return null;
   const tag = version.slice(hash + 1);
   return tag === "" ? null : tag;
+}
+
+/** The source with every comment replaced by spaces (newlines kept), so offsets and lines hold. */
+function stripComments(text: string): string {
+  let out = "";
+  let quote: string | null = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i] as string;
+    if (quote !== null) {
+      out += char;
+      if (char === "\\" && i + 1 < text.length) {
+        i += 1;
+        out += text[i] as string;
+      } else if (char === quote) quote = null;
+      continue;
+    }
+    const next = text[i + 1];
+    if (char === "/" && next === "/") {
+      while (i < text.length && text[i] !== "\n") {
+        out += " ";
+        i += 1;
+      }
+      i -= 1;
+    } else if (char === "/" && next === "*") {
+      const end = text.indexOf("*/", i + 2);
+      const stop = end === -1 ? text.length : end + 2;
+      for (; i < stop; i += 1) out += text[i] === "\n" ? "\n" : " ";
+      i -= 1;
+    } else {
+      if (char === '"' || char === "'" || char === "`") quote = char;
+      out += char;
+    }
+  }
+  return out;
 }
 
 function lineAt(text: string, index: number): number {
@@ -272,7 +312,7 @@ function subjectOf(text: string, args: string): string | null {
 
 function findCodeMails(text: string, file: string, repository: string): CodeMail[] {
   const mails: CodeMail[] = [];
-  for (const match of text.matchAll(/(?<![\w$.])renderMail\s*\(/g)) {
+  for (const match of text.matchAll(/(?<![\w$])renderMail\s*\(/g)) {
     const before = text.slice(Math.max(0, match.index - 12), match.index);
     if (/function\s*$/.test(before)) continue;
     const args = callArguments(text, match.index + match[0].length - 1);
@@ -322,7 +362,18 @@ async function scanRepository(repository: string, ctx: ScanContext): Promise<Rep
     });
     return result;
   }
-  const packages = await readPackages(repository, files);
+  let repositoryReal: string;
+  try {
+    repositoryReal = await realpath(repository);
+  } catch (error) {
+    result.warnings.push({
+      name,
+      path: repository,
+      message: `Cannot read the repository: ${message(error)}`,
+    });
+    return result;
+  }
+  const packages = await readPackages(repository, repositoryReal, files);
   const kit = packages.find((info) => "mail-kit" in info.dependencies);
   if (kit === undefined) {
     const dependencies = SENDERS.filter((sender) =>
@@ -347,8 +398,9 @@ async function scanRepository(repository: string, ctx: ScanContext): Promise<Rep
   const imports: TemplateImport[] = [];
   const perFile = new Map<string, { imports: TemplateImport[]; mails: CodeMail[] }>();
   await mapLimit(sources, 32, async (file) => {
-    const text = await readRegularFile(join(repository, file));
-    if (text === null) return;
+    const raw = await readRegularFile(join(repository, file), repositoryReal);
+    if (raw === null) return;
+    const text = stripComments(raw);
     const hasImports = text.includes("mail-kit/templates/");
     const hasMail = text.includes("renderMail");
     if (!hasImports && !hasMail) return;
