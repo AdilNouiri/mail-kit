@@ -31,8 +31,28 @@ export function gitEnv(): Record<string, string> {
   };
 }
 
+/**
+ * A scan root that never exists: a studio started by a test never falls back to
+ * `$HOME/projects`, so it never scans the owner's repositories.
+ */
+export const missingScanRoot = join(tmpdir(), "mail-kit-studio-no-root");
+
+/** Variables that would point git at another repository (a hook, `rebase --exec`). */
+const repositoryVariables = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_NAMESPACE",
+  "GIT_PREFIX",
+];
+
 export function testEnv(extra: Record<string, string> = {}): Record<string, string | undefined> {
-  return { ...process.env, ...gitEnv(), ...extra };
+  const env: Record<string, string | undefined> = { ...process.env, ...gitEnv(), ...extra };
+  for (const name of repositoryVariables) delete env[name];
+  return env;
 }
 
 export async function git(cwd: string, args: readonly string[]): Promise<string> {
@@ -160,7 +180,7 @@ export async function startTestStudio(
   const studio = await startStudio({
     root: repository.root,
     port: 0,
-    scanRoots: [],
+    scanRoots: [missingScanRoot],
     now: testNow,
     gh: gh.path,
     env: testEnv(),

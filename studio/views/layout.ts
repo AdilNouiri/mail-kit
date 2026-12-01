@@ -9,8 +9,8 @@ export interface LayoutOptions {
   readonly bottomBarTop?: string;
   /** The navigation entry marked current; default `templates`. */
   readonly active?: "templates" | "new" | null;
-  /** Loads `/app.js` as a module (the editor and creator, T23). */
-  readonly script?: boolean;
+  /** Loads one module: `app` is `/app.js` (editor and creator, T23), `list` is `/list.js` (T22). */
+  readonly script?: "app" | "list";
   /** The content's maximum width; default `6xl` (the list), `7xl` for the editor. */
   readonly width?: "6xl" | "7xl";
 }
@@ -55,7 +55,9 @@ export function layout(title: string, body: string, options: LayoutOptions = {})
         options.bottomBarTop ? `<div class="px-4 pt-3 pb-2">${options.bottomBarTop}</div>` : ""
       }<nav class="grid grid-cols-2" aria-label="Main">${tab("/", "Templates", "list", active === "templates")}${tab("/new", "New", "plus", active === "new")}</nav></div>`
     : "";
-  const script = options.script ? '<script type="module" src="/app.js"></script>' : "";
+  const script = options.script
+    ? `<script type="module" src="/${options.script === "list" ? "list" : "app"}.js"></script>`
+    : "";
   return `<!doctype html>
 <html lang="en">
 <head>

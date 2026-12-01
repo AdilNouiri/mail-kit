@@ -30,6 +30,10 @@ const staticFiles: Readonly<Record<string, { file: URL; type: string }>> = {
     file: new URL("./public/app.js", import.meta.url),
     type: "text/javascript; charset=utf-8",
   },
+  "/list.js": {
+    file: new URL("./public/list.js", import.meta.url),
+    type: "text/javascript; charset=utf-8",
+  },
 };
 
 /** The viewer's `iframe` (`srcdoc`) inherits this policy, so mail styles and https images stay allowed. */
@@ -152,7 +156,12 @@ async function handle(
   const refusal = guard(request, ctx);
   if (refusal) return errorResponse(refusal);
   const method = request.method ?? "GET";
-  const url = new URL(request.url ?? "/", ctx.origin);
+  let url: URL;
+  try {
+    url = new URL(request.url ?? "/", ctx.origin);
+  } catch {
+    throw new StudioError(400, "invalid_path", "The request target is not a valid path.");
+  }
   if (method === "GET") {
     const file = await serveStatic(url.pathname);
     if (file) return file;
@@ -209,16 +218,21 @@ export async function startStudio(options: StudioOptions = {}): Promise<RunningS
         console.error(error);
         return errorResponse(new StudioError(500, "internal", "The studio failed; see its log."));
       })
-      .then((answer) => send(response, answer));
+      .then((answer) => send(response, answer))
+      .catch((error: unknown) => {
+        console.error(error);
+        response.destroy();
+      });
   });
   const first = options.port ?? DEFAULT_PORT;
-  const last = first === 0 ? 0 : first + (options.portRange ?? PORT_RANGE);
+  const last = first === 0 ? 0 : Math.min(first + (options.portRange ?? PORT_RANGE), 65535);
   let port: number | undefined;
   for (let candidate = first; candidate <= last && port === undefined; candidate++) {
     try {
       port = await listen(server, candidate);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE") throw error;
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "EADDRINUSE" && code !== "EACCES") throw error;
     }
   }
   if (port === undefined) {

@@ -13,10 +13,12 @@ import {
   git,
   makeGhStub,
   makeRepository,
+  missingScanRoot,
   repositoryRoot,
   send,
   startTestStudio,
   type TestStudio,
+  testEnv,
 } from "./helpers.ts";
 
 function occupy(port = 0): Promise<{ server: Server; port: number }> {
@@ -62,14 +64,19 @@ describe("studio server over the stubs", () => {
     expect(response.body).toContain(">New template</a>");
   });
 
-  it("serves /studio.css and /app.js at their fixed paths only", async () => {
+  it("serves /studio.css, /app.js and /list.js at their fixed paths only", async () => {
     const css = await send(studio.port, { path: "/studio.css" });
     expect(css.status).toBe(200);
     expect(css.headers["content-type"]).toBe("text/css; charset=utf-8");
     expect(css.body).toContain(".btn");
-    const script = await send(studio.port, { path: "/app.js" });
-    expect(script.status).toBe(200);
-    expect(script.headers["content-type"]).toBe("text/javascript; charset=utf-8");
+    for (const path of ["/app.js", "/list.js"]) {
+      const script = await send(studio.port, { path });
+      expect(script.status, path).toBe(200);
+      expect(script.headers["content-type"]).toBe("text/javascript; charset=utf-8");
+    }
+    const malformed = await send(studio.port, { path: "//[" });
+    expect(malformed.status).toBe(400);
+    expect((malformed.json() as { error: { code: string } }).error.code).toBe("invalid_path");
     for (const path of [
       "/public/studio.css",
       "/studio/public/app.js",
@@ -139,7 +146,7 @@ describe("route registry", () => {
   it("decodes parameters once, turns StudioError into its body and hides other errors", async () => {
     const studio = await startStudio({
       port: 0,
-      scanRoots: [],
+      scanRoots: [missingScanRoot],
       routes: registry([[echo, failing, crashing]]),
     });
     try {
@@ -174,13 +181,13 @@ describe("port", () => {
   it("takes the next free port when the first is in use, and fails past the range", async () => {
     const taken = await occupy();
     try {
-      const studio = await startStudio({ port: taken.port, scanRoots: [] });
+      const studio = await startStudio({ port: taken.port, scanRoots: [missingScanRoot] });
       expect(studio.ctx.port).toBeGreaterThan(taken.port);
       expect(studio.ctx.port).toBeLessThanOrEqual(taken.port + 20);
       await studio.close();
-      await expect(startStudio({ port: taken.port, portRange: 0, scanRoots: [] })).rejects.toThrow(
-        NoFreePortError,
-      );
+      await expect(
+        startStudio({ port: taken.port, portRange: 0, scanRoots: [missingScanRoot] }),
+      ).rejects.toThrow(NoFreePortError);
     } finally {
       await release(taken.server);
     }
@@ -193,7 +200,7 @@ describe("layout", () => {
       actions: '<button class="btn">Save</button>',
       bottomBarTop: '<button class="btn h-11 w-full">Save</button>',
       active: "new",
-      script: true,
+      script: "app",
     });
     expect(page.startsWith("<!doctype html>")).toBe(true);
     expect(page).toContain(
@@ -207,6 +214,9 @@ describe("layout", () => {
     const bare = layout("Edit", "", { bottomBar: false });
     expect(bare).not.toContain("safe-area-inset-bottom");
     expect(bare).not.toContain("/app.js");
+    expect(layout("Templates", "", { script: "list" })).toContain(
+      '<script type="module" src="/list.js"></script>',
+    );
   });
 });
 
@@ -220,7 +230,7 @@ describe("npm run studio entry", () => {
   } {
     const child = spawn(process.execPath, [server, ...args], {
       cwd: repositoryRoot,
-      env: { ...process.env, MAIL_KIT_STUDIO_ROOTS: "" },
+      env: { ...testEnv(), MAIL_KIT_STUDIO_ROOTS: missingScanRoot },
     });
     let stdout = "";
     let stderr = "";
@@ -255,13 +265,22 @@ describe("npm run studio entry", () => {
     const free = await occupy();
     await release(free.server);
     const running = runServer(["--port", String(free.port)]);
-    const line = await running.firstLine;
-    expect(line).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
-    const port = Number(new URL(line).port);
-    expect((await send(port, { path: "/" })).status).toBe(200);
-    running.kill();
-    const result = await running.exit;
-    expect(result.code).toBe(0);
+    let stopped = false;
+    try {
+      const line = await running.firstLine;
+      expect(line).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+      const port = Number(new URL(line).port);
+      expect((await send(port, { path: "/" })).status).toBe(200);
+      running.kill();
+      stopped = true;
+      const result = await running.exit;
+      expect(result.code).toBe(0);
+    } finally {
+      if (!stopped) {
+        running.kill();
+        await running.exit;
+      }
+    }
   });
 });
 
