@@ -216,19 +216,24 @@ export interface RawResponse {
  */
 export function send(port: number, raw: RawRequest): Promise<RawResponse> {
   const method = raw.method ?? "GET";
+  const body =
+    raw.body === undefined || typeof raw.body === "string" || Buffer.isBuffer(raw.body)
+      ? raw.body
+      : JSON.stringify(raw.body);
   const defaults: Record<string, string> = { host: `127.0.0.1:${port}` };
   if (method !== "GET") {
     defaults.origin = `http://127.0.0.1:${port}`;
     defaults["content-type"] = "application/json";
   }
+  const chunked = Object.keys(raw.headers ?? {}).some(
+    (name) => name.toLowerCase() === "transfer-encoding",
+  );
+  // Node's client frames a DELETE body with neither length nor chunks: the server would read it as the next request.
+  if (body !== undefined && !chunked) defaults["content-length"] = String(Buffer.byteLength(body));
   const headers: Record<string, string> = {};
   for (const [name, value] of Object.entries({ ...defaults, ...raw.headers })) {
     if (value !== null) headers[name] = value;
   }
-  const body =
-    raw.body === undefined || typeof raw.body === "string" || Buffer.isBuffer(raw.body)
-      ? raw.body
-      : JSON.stringify(raw.body);
   return new Promise((resolveResponse, rejectResponse) => {
     const outgoing = httpRequest(
       { host: "127.0.0.1", port, method, path: raw.path, headers, setHost: false },

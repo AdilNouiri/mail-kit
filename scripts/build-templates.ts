@@ -1,4 +1,5 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Template } from "../src/types.ts";
@@ -39,6 +40,44 @@ async function listNames(dir: string, suffix: string): Promise<string[]> {
     return entries.filter((name) => name.endsWith(suffix));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+async function isLink(path: string): Promise<boolean> {
+  try {
+    return (await lstat(path)).isSymbolicLink();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+/** A link at `src`, `src/templates` or a module path would carry the write outside the repository. */
+async function linkErrors(root: string, paths: readonly string[]): Promise<TemplateCheckError[]> {
+  const errors: TemplateCheckError[] = [];
+  for (const path of ["src", "src/templates", ...paths]) {
+    if (await isLink(join(root, path))) {
+      errors.push({
+        path,
+        field: "",
+        message:
+          "A symbolic link: build-templates never writes through one; replace it with a file.",
+      });
+    }
+  }
+  return errors;
+}
+
+/** A temporary file then a rename, so a reader never sees half a module and the rename replaces the entry itself. */
+async function writeModule(file: string, text: string): Promise<void> {
+  await mkdir(dirname(file), { recursive: true });
+  const partial = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(partial, text, { flag: "wx" });
+    await rename(partial, file);
+  } catch (error) {
+    await rm(partial, { force: true });
     throw error;
   }
 }
@@ -130,6 +169,11 @@ export async function buildTemplates(options: BuildOptions): Promise<BuildResult
     .map((entry) => entry.replace(/\.ts$/, ""))
     .filter((project) => options.project === undefined || options.project === project);
   const projects = [...new Set([...byProject.keys(), ...existing])].sort();
+  const links = await linkErrors(
+    options.root,
+    projects.map((project) => `src/templates/${project}.ts`),
+  );
+  if (links.length > 0) return { errors: links, modules: [] };
   const modules: ModuleResult[] = [];
   for (const project of projects) {
     const path = `src/templates/${project}.ts`;
@@ -148,8 +192,7 @@ export async function buildTemplates(options: BuildOptions): Promise<BuildResult
     if (current === wanted) modules.push({ project, path, status: "unchanged" });
     else if (options.verify) modules.push({ project, path, status: "stale" });
     else {
-      await mkdir(dirname(file), { recursive: true });
-      await writeFile(file, wanted);
+      await writeModule(file, wanted);
       modules.push({ project, path, status: "written" });
     }
   }

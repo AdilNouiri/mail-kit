@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { Socket } from "node:net";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,9 +125,27 @@ function match(
   return allowed ? { allowed: true } : null;
 }
 
+/**
+ * How long a 413 waits between its last byte and the close. A client still sending gets a
+ * reset once the socket closes, which can drop the answer it has not read yet (Go's
+ * net/http waits 500 ms too, its `rstAvoidanceDelay`).
+ */
+const CLOSE_DELAY_MS = 500;
+
 function send(response: ServerResponse, answer: StudioResponse): void {
-  response.writeHead(answer.status, { ...defaultHeaders, ...answer.headers });
-  response.end(answer.body);
+  const headers: Record<string, string> = { ...defaultHeaders, ...answer.headers };
+  if (answer.status !== 413) {
+    response.writeHead(answer.status, headers);
+    response.end(answer.body);
+    return;
+  }
+  // A kept-alive connection makes Node read and discard the rest of the refused body.
+  const body = answer.body ?? "";
+  headers.Connection = "close";
+  headers["Content-Length"] = String(Buffer.byteLength(body));
+  response.writeHead(answer.status, headers);
+  response.write(body);
+  setTimeout(() => response.end(), CLOSE_DELAY_MS).unref();
 }
 
 function errorResponse(error: StudioError): StudioResponse {
@@ -209,20 +228,31 @@ export async function startStudio(options: StudioOptions = {}): Promise<RunningS
   const env = options.env ?? process.env;
   const routes = options.routes ?? registeredRoutes;
   let ctx: StudioContext | undefined;
+  // A pipelined request can be parsed in the same chunk as the refused body before its 413
+  // is known, so each request of a connection waits for the answer to the one before it.
+  const previousAnswer = new WeakMap<Socket, Promise<void>>();
+  const refused = new WeakSet<Socket>();
   const server = createServer((request, response) => {
     if (!ctx) return;
     const context = ctx;
-    handle(request, context, routes)
-      .catch((error: unknown) => {
-        if (error instanceof StudioError) return errorResponse(error);
-        console.error(error);
-        return errorResponse(new StudioError(500, "internal", "The studio failed; see its log."));
+    const socket = request.socket;
+    const answered = (previousAnswer.get(socket) ?? Promise.resolve())
+      .then(async () => {
+        // No answer: the 413's close ends the connection.
+        if (refused.has(socket)) return;
+        const answer = await handle(request, context, routes).catch((error: unknown) => {
+          if (error instanceof StudioError) return errorResponse(error);
+          console.error(error);
+          return errorResponse(new StudioError(500, "internal", "The studio failed; see its log."));
+        });
+        if (answer.status === 413) refused.add(socket);
+        send(response, answer);
       })
-      .then((answer) => send(response, answer))
       .catch((error: unknown) => {
         console.error(error);
         response.destroy();
       });
+    previousAnswer.set(socket, answered);
   });
   const first = options.port ?? DEFAULT_PORT;
   const last = first === 0 ? 0 : Math.min(first + (options.portRange ?? PORT_RANGE), 65535);
