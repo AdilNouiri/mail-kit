@@ -3,7 +3,7 @@
 T0 runs first and alone. Two tasks with no dependency between them never modify the same
 file.
 
-Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T26; 18 = T25.
+Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T26, T27; 18 = T25.
 
 M3 (the studio) starts at T17, which plays T0's role for it: it freezes the new types,
 the studio server's route registry and the test helpers, so that T18 to T24 never share a
@@ -39,6 +39,7 @@ file.
 | T24 | 16 |
 | T25 | 18 |
 | T26 | 17 |
+| T27 | 17 |
 
 ### T0 — Skeleton, tooling and frozen interfaces
 
@@ -711,9 +712,40 @@ point; the review file is quoted where a task needs its measurements.
 - **Criterion**: each item has a test that failed before it (the comment item aside);
   `heavy npm run check` green.
 
+### T27 — Studio visual fixes from the M3 visual check (M3)
+
+- **Depends on**: T22, T23
+- **Files**: `studio/views/list.ts`, `studio/public/list.js`, `studio/views/editor.ts`, `studio/views/new.ts`, `studio/public/app.js`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `test/studio/editor.browser.test.ts`, `spec/05-screens.md`, `spec/decisions/T27.md`
+- **Agent**: `implementer` (opus, effort medium: several screens, layout judgement against the mockups)
+- **Priority**: medium
+- **Estimate**: M
+- **Covers**: F10, F11, F12
+- **Content**: the defects of the M3 visual check on `fdd410b` (screenshots at 1280 × 800
+  and 390 × 844 against `spec/05-screens.md` 5.4 and the `05-studio-*` mockups), as one
+  batch:
+  - [ ] List: a project with no consumer shows the "no consumer found" line; code-mail
+    and sender paths are shown relative to their repository, never absolute. The
+    per-consumer version tag stays dropped (T22 D2): `05-screens.md` says so.
+  - [ ] Editor at 390: tabs, block buttons and the breadcrumb are at least 44 px high
+    (F11.8, `rules/code/frontend.md`).
+  - [ ] Editor at 390: a block summary keeps readable text next to its badge (no
+    two-letter cut).
+  - [ ] Editor at 390: the viewer controls fit on one row, or wrap on purpose as the
+    mockup shows.
+  - [ ] Editor: the block with an error gets the red border of 5.4 "States".
+  - [ ] Editor: a sample value the render refuses (a `ftp:` URL) shows its error on the
+    field or block it comes from; Save follows F11 (sample values are not saved:
+    record which rule applies).
+  - [ ] Creator: only the chosen start card looks selected; the default project and theme
+    are the first real ones, not `example`.
+  - [ ] Ship sheet: the F12.4 release notice text is visible before Confirm when the spec
+    asks for it, else recorded.
+- **Criterion**: each item proven by a browser test or a screenshot at both widths named
+  in `spec/decisions/T27.md`; `heavy npm run check` green.
+
 ### T25 — Studio docs and release 0.2.0 (M3)
 
-- **Depends on**: T21, T22, T23, T24, T26
+- **Depends on**: T21, T22, T23, T24, T26, T27
 - **Files**: `README.md`, `CLAUDE.md`, `CHANGELOG.md`, `src/types.ts`, `package.json`, `package-lock.json`, `test/clients/apple-mail/eml/`, `test/consumers/node/templates.test.mjs`, `spec/decisions/T25.md`
 - **Agent**: `fast-implementer` (sonnet, effort low: mechanical docs, version bump and release notes)
 - **Priority**: medium
