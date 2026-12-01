@@ -1,0 +1,12 @@
+import type { Template } from "../types.ts";
+export declare const bookingCancelledClient: Template;
+export declare const bookingCancelledPro: Template;
+export declare const bookingConfirmed: Template;
+export declare const bookingMovedClient: Template;
+export declare const bookingMovedPro: Template;
+export declare const bookingNewPro: Template;
+export declare const faultRefundClient: Template;
+export declare const faultRefundPro: Template;
+export declare const magicLink: Template;
+export declare const refundFailedPro: Template;
+export declare const templates: readonly Template[];
