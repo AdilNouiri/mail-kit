@@ -91,6 +91,41 @@ describe("F10.2 every template listed", () => {
     expect(html).not.toContain("Welcome <b>");
   });
 
+  it("escapes every field read from repositories or templates", () => {
+    const evil = "<i>x</i>";
+    const html = renderList({
+      projects: [
+        {
+          id: evil,
+          templates: [
+            {
+              id: evil,
+              name: "n",
+              theme: evil as never,
+              lang: evil as never,
+              variables: 1,
+              changed: false,
+              usedBy: [evil],
+            },
+          ],
+        },
+      ],
+      codeMails: [{ repository: evil, file: evil, line: 1, subject: evil }],
+      otherSenders: [{ name: evil, path: evil, dependencies: [evil as never] }],
+      roots: [{ path: evil, found: false }],
+      warnings: [{ name: evil, path: "p", message: evil }],
+      scannedAt: null,
+    });
+    expect(html).not.toContain(evil);
+    expect(html).toContain("&lt;i&gt;x&lt;/i&gt;");
+  });
+
+  it("does not show adoption pending on a project with no template", () => {
+    const html = renderList({ ...sampleData, projects: [{ id: "empty", templates: [] }] });
+    expect(html).toContain('data-project="empty"');
+    expect(html).not.toContain("adoption pending");
+  });
+
   it("answers with an empty state and a null scan time", () => {
     const html = renderList({ ...sampleData, projects: [], scannedAt: null });
     expect(html).toContain("No templates yet");

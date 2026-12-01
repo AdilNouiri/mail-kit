@@ -48,7 +48,8 @@ ${row.changed ? badge("changed", "") : ""}${badge(row.theme)}${badge(row.lang)}<
 }
 
 function projectCard(project: ProjectRows): string {
-  const pending = project.templates.every((row) => row.usedBy.length === 0);
+  const pending =
+    project.templates.length > 0 && project.templates.every((row) => row.usedBy.length === 0);
   const rows = project.templates.map((row) => templateRow(project.id, row)).join("\n<hr>\n");
   return `<section class="card" data-size="sm" data-project="${escapeAttribute(project.id)}">
 <header>
