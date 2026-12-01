@@ -2,7 +2,6 @@
 
 export const RENDER_DELAY = 250;
 const SIZE_WARNING = 60 * 1024;
-const SIZE_LIMIT = 100_000;
 const MIN_CONTRAST = 4.5;
 const ID_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const PLACEHOLDER = /\{\{([a-zA-Z][a-zA-Z0-9]{0,39})\}\}/g;
@@ -143,14 +142,21 @@ function h(tag, props = {}, ...children) {
   return element;
 }
 
+/** Never rejects: a studio that does not answer is `{ status: 0, ok: false }`. */
 async function requestJson(method, path, body) {
-  const response = await fetch(path, {
-    method,
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let response;
+  let text;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    text = await response.text();
+  } catch {
+    return { status: 0, ok: false, data: null };
+  }
   let data = null;
-  const text = await response.text();
   if (text) {
     try {
       data = JSON.parse(text);
@@ -162,6 +168,7 @@ async function requestJson(method, path, body) {
 }
 
 function errorMessage(result) {
+  if (result.status === 0) return "The studio did not answer; is it still running?";
   return result.data?.error?.message ?? `The studio answered ${result.status}.`;
 }
 
@@ -773,8 +780,7 @@ function startEditor(data) {
     const { bytes, contrast } = lastRender;
     if (bytes > 0) {
       const size = `${(bytes / 1024).toFixed(1)} KB of 60 KB`;
-      if (bytes > SIZE_LIMIT) items.push(badge(size, "destructive", "alert", ""));
-      else if (bytes > SIZE_WARNING) {
+      if (bytes > SIZE_WARNING) {
         items.push(
           badge(size, "outline", "alert", "border-amber-500 text-amber-700 dark:text-amber-400"),
         );
@@ -865,11 +871,10 @@ function startEditor(data) {
         if (!expanded.has(keys[error.blockIndex])) setExpanded(error.blockIndex, true);
         fallback = scope.querySelector(':scope > [data-error-for="block"]');
       }
-      const input = scope.querySelector(
-        `[data-block-field="${error.field}"], [data-field="${error.field}"]`,
-      );
+      const field = CSS.escape(String(error.field));
+      const input = scope.querySelector(`[data-block-field="${field}"], [data-field="${field}"]`);
       input?.setAttribute("aria-invalid", "true");
-      const line = scope.querySelector(`[data-error-for="${error.field}"]`) ?? fallback;
+      const line = scope.querySelector(`[data-error-for="${field}"]`) ?? fallback;
       if (line) {
         line.textContent = line.textContent
           ? `${line.textContent} ${error.message}`

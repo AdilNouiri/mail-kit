@@ -1,76 +1,11 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Browser, BrowserContext, Locator, Page, Route as PageRoute } from "playwright-core";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Template } from "../../src/types.ts";
 import { launch } from "../lint/browser.ts";
 import { startTestStudio, type TestStudio } from "./helpers.ts";
-
-// T17b (request bodies) and T20 (the store) run in parallel with T23: while their code is a
-// stub that rejects with "not implemented" (501 for the body), these fallbacks stand in.
-// Once they land, the real functions answer and the fallbacks never run.
-vi.mock("../../studio/guard.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../studio/guard.ts")>();
-  return {
-    ...actual,
-    readJsonBody: async (request: import("node:http").IncomingMessage, limit?: number) => {
-      try {
-        return await actual.readJsonBody(request, limit);
-      } catch (error) {
-        if ((error as { status?: number }).status !== 501) throw error;
-        const chunks: Buffer[] = [];
-        for await (const chunk of request) chunks.push(chunk as Buffer);
-        return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-      }
-    },
-  };
-});
-
-vi.mock("../../studio/store.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../studio/store.ts")>();
-  const { StudioError } = await import("../../studio/types.ts");
-  const stub = (error: unknown): boolean =>
-    error instanceof Error && /not implemented yet/.test(error.message);
-  const read = async (root: string, project: string, id: string) => {
-    const path = `templates/${project}/${id}.json`;
-    let bytes: Buffer;
-    try {
-      bytes = await readFile(join(root, path));
-    } catch {
-      throw new StudioError(404, "not_found", `No template ${project}/${id}.`);
-    }
-    const hash = createHash("sha256").update(bytes).digest("hex");
-    return { project, id, path, template: JSON.parse(bytes.toString("utf8")), hash };
-  };
-  return {
-    ...actual,
-    readTemplate: async (ctx: { root: string }, project: string, id: string) => {
-      try {
-        return await actual.readTemplate(ctx as never, project, id);
-      } catch (error) {
-        if (!stub(error)) throw error;
-        return read(ctx.root, project, id);
-      }
-    },
-    listTemplates: async (ctx: { root: string }) => {
-      try {
-        return await actual.listTemplates(ctx as never);
-      } catch (error) {
-        if (!stub(error)) throw error;
-        const found = [];
-        for (const project of (await readdir(join(ctx.root, "templates"))).sort()) {
-          if (project.startsWith(".")) continue;
-          for (const file of (await readdir(join(ctx.root, "templates", project))).sort()) {
-            if (file.endsWith(".json"))
-              found.push(await read(ctx.root, project, file.slice(0, -5)));
-          }
-        }
-        return found;
-      }
-    },
-  };
-});
 
 const url = "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234";
 const magicLink: Template = {
@@ -104,17 +39,21 @@ afterEach(() => {
 interface Mocks {
   /** Bodies the page sent to `PUT /api/templates/...`. */
   readonly puts: unknown[];
-  putStatus: number;
+  /** Answers the next PUT instead of the real store, once. */
+  nextPut: ((route: PageRoute) => Promise<void>) | null;
   shipOk: boolean;
 }
 
-/** A page with no network but the studio; the store's writes and ship (T20, T24) mocked. */
+/**
+ * A page with no network but the studio. Saves reach the real store unless `nextPut` is
+ * set; ship is mocked, since the real one rebuilds and verifies the templates in git.
+ */
 async function openPage(
   width: number,
   height: number,
 ): Promise<{ page: Page; context: BrowserContext; mocks: Mocks }> {
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: "light" });
-  const mocks: Mocks = { puts: [], putStatus: 200, shipOk: true };
+  const mocks: Mocks = { puts: [], nextPut: null, shipOk: true };
   const json = (route: PageRoute, status: number, body: unknown) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await context.route("**/*", async (route) => {
@@ -141,10 +80,9 @@ async function openPage(
     }
     if (target.pathname.startsWith("/api/templates/") && request.method() === "PUT") {
       mocks.puts.push(request.postDataJSON());
-      if (mocks.putStatus === 200) return json(route, 200, { hash: "b".repeat(64) });
-      return json(route, mocks.putStatus, {
-        error: { code: "conflict", message: "The file changed on disk." },
-      });
+      const answer = mocks.nextPut;
+      mocks.nextPut = null;
+      if (answer) return answer(route);
     }
     return route.continue();
   });
@@ -340,25 +278,54 @@ describe("editor (F11.1 to F11.4)", { timeout: 30_000 }, () => {
   });
 
   it("Save sends the loaded hash; a 409 offers to reload; leaving with changes prompts", async () => {
+    const file = join(studio.repository.root, "templates/demo/magic-link.json");
+    const original = await readFile(file);
     const { page, context, mocks } = await openEditor();
     try {
       const save = page.locator('header [data-action="save"]');
-      await page.locator("#field-subject").fill("Un autre sujet");
+      const subject = page.locator("#field-subject");
+      await subject.fill("Un autre sujet");
       await enabled(save).toBe(true);
       await save.click();
       await enabled(save).toBe(false);
       expect(mocks.puts).toHaveLength(1);
       const sent = mocks.puts[0] as { template: Template; hash: string };
-      expect(sent.hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(sent.hash).toBe(createHash("sha256").update(original).digest("hex"));
       expect(sent.template.subject).toBe("Un autre sujet");
+      await expect
+        .poll(async () => JSON.parse(await readFile(file, "utf8")).subject)
+        .toBe("Un autre sujet");
 
-      // Typed while the save may still be on its way: the page stays unsaved.
-      mocks.putStatus = 409;
-      await page.locator("#field-subject").fill("Encore un sujet");
+      // An edit typed while the save is on its way keeps the page unsaved.
+      let release = (): void => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let arrived = (): void => undefined;
+      const reached = new Promise<void>((resolve) => {
+        arrived = resolve;
+      });
+      mocks.nextPut = async (route) => {
+        arrived();
+        await held;
+        await route.continue();
+      };
+      await subject.fill("Pendant la sauvegarde");
       await enabled(save).toBe(true);
       await save.click();
+      await reached;
+      await subject.fill("Après la sauvegarde");
+      release();
+      await expect
+        .poll(async () => JSON.parse(await readFile(file, "utf8")).subject)
+        .toBe("Pendant la sauvegarde");
+      await enabled(save).toBe(true);
+
+      // Changed on disk elsewhere: the real store answers 409.
+      const onDisk = JSON.parse(await readFile(file, "utf8"));
+      await writeFile(file, `${JSON.stringify({ ...onDisk, name: "Ailleurs" }, null, 2)}\n`);
+      await save.click();
       await text(page.locator("#notice")).toContain("This template changed on disk");
-      expect((mocks.puts[1] as { hash: string }).hash).toBe("b".repeat(64));
       await visible(page.getByRole("button", { name: "Reload" }));
 
       const dialog = new Promise<string>((resolve) => {
@@ -371,6 +338,52 @@ describe("editor (F11.1 to F11.4)", { timeout: 30_000 }, () => {
       expect(await dialog).toBe("beforeunload");
     } finally {
       await context.close();
+      await writeFile(file, original);
+    }
+  });
+
+  it("a save the studio never answers is shown and can be retried; a 422 lands on its block", async () => {
+    const file = join(studio.repository.root, "templates/demo/magic-link.json");
+    const original = await readFile(file);
+    const { page, context, mocks } = await openEditor();
+    try {
+      const save = page.locator('header [data-action="save"]');
+      await page.locator("#field-subject").fill("Sans réponse");
+      await enabled(save).toBe(true);
+      mocks.nextPut = (route) => route.abort("connectionreset");
+      await save.click();
+      await text(page.locator("#notice")).toContain("The studio did not answer");
+      await enabled(save).toBe(true);
+      await save.click();
+      await expect
+        .poll(async () => JSON.parse(await readFile(file, "utf8")).subject)
+        .toBe("Sans réponse");
+      await enabled(save).toBe(false);
+
+      await page.locator("#field-subject").fill("Refusé");
+      mocks.nextPut = (route) =>
+        route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: {
+              code: "invalid_template",
+              message: "The template is not valid.",
+              errors: [{ field: "blocks.2.label", message: "A label is required." }],
+            },
+          }),
+        });
+      await save.click();
+      const card = page.locator('[data-block="2"]');
+      await classes(card).toContain("border-destructive");
+      await text(card).toContain("A label is required.");
+      await expect
+        .poll(() => card.locator('[aria-invalid="true"]').getAttribute("data-block-field"))
+        .toBe("label");
+      await text(page.locator("#error-list")).toContain("Block 3 (button) · label");
+    } finally {
+      await context.close();
+      await writeFile(file, original);
     }
   });
 });
@@ -393,6 +406,14 @@ describe("creator (F11.6)", { timeout: 30_000 }, () => {
       );
       expect(refused?.status()).toBe(409);
       expect(await page.locator('[data-error-for="id"]').textContent()).toContain("already used");
+
+      const missing = await page.goto(
+        `${origin}/t/demo/fresh?start=copy&copy=demo/missing&name=X&theme=majordome&lang=fr`,
+      );
+      expect(missing?.status()).toBe(400);
+      expect(await page.locator('[data-error-for="start"]').textContent()).toBe(
+        "demo/missing does not exist.",
+      );
 
       await page.goto(`${origin}/new`);
       await page.locator("#id").fill("welcome-back");

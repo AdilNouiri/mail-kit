@@ -118,8 +118,14 @@ async function draft(ctx: StudioContext, query: URLSearchParams): Promise<Templa
     if (rest.length > 0 || !validId(fromProject, 40) || !validId(fromId, 60)) {
       throw new CreateRefused(400, "start", "Pick a template to copy.");
     }
-    const source = (await readTemplate(ctx, fromProject, fromId)).template;
-    return ordered(head, source);
+    try {
+      return ordered(head, (await readTemplate(ctx, fromProject, fromId)).template);
+    } catch (error) {
+      if (error instanceof StudioError && error.status === 404) {
+        throw new CreateRefused(400, "start", `${fromProject}/${fromId} does not exist.`);
+      }
+      throw error;
+    }
   }
   return ordered(head, {
     variables: [],

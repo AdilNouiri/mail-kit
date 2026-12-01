@@ -85,6 +85,7 @@ ${startOption("blank", "Blank", "", start === "blank")}
 ${startOption("sample", "A sample mail", select("sample", "Sample mail", options(view.samples, values.sample), " select bg-background font-mono sm:w-56"), start === "sample")}
 ${copies.length > 0 ? startOption("copy", "A copy of a template", select("copy", "Template to copy", options(copies, values.copy), " select bg-background font-mono sm:w-56"), start === "copy") : ""}
 </div>
+${errorLine("start", view)}
 </fieldset>
 </section>
 <footer class="hidden justify-end gap-2 border-t sm:flex">
