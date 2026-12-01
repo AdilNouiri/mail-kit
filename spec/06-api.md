@@ -54,16 +54,18 @@ Served by `studio/server.ts` on `127.0.0.1` only. Every request must carry `Host
 `127.0.0.1:<port>` or `localhost:<port>` (else 421); every non-GET request must carry
 `Origin` equal to the studio's own origin and `Content-Type: application/json` (else
 403). Bodies are at most 512 KB (else 413). Errors answer
-`{ "error": { "code", "message", "field"? } }`.
+`{ "error": { "code", "message", "field"? } }`. A 422 adds `errors` (the
+`TemplateCheckError` list); a failed ship adds `step`, `output` and, when a commit was
+kept, `branch` (decision log T17, D5).
 
 | Method and path | Body | Answer |
 | --- | --- | --- |
 | `GET /` and `GET /t/<project>/<id>`, `GET /new` | — | The studio's html pages (server-rendered shell, `studio/public/app.js` for the editor) |
-| `GET /api/templates` | — | `{ projects: [{ id, templates: [{ id, name, theme, lang, variables, changed, usedBy }] }], codeMails, otherSenders, roots, scannedAt }` |
+| `GET /api/templates` | — | `{ projects: [{ id, templates: [{ id, name, theme, lang, variables, changed, usedBy }] }], codeMails, otherSenders, roots, warnings, scannedAt }`: `variables` is the count of declared variables, `usedBy` the consumer folder names, `codeMails` a flat list of `{ repository, file, line, subject }` (`subject` may be null), `warnings` the unreadable repositories and the 5,000-file cap, `scannedAt` null before the first scan |
 | `POST /api/scan` | `{}` | The same shape, after a new usage scan (F10.4) |
 | `GET /api/templates/<project>/<id>` | — | `{ template, hash }` (`hash`: SHA-256 of the file's bytes) |
 | `POST /api/render` | `{ template, values? }` (`values` default to the samples) | `{ subject, html, text, bytes, contrast: [{ pair, ratio }], errors: [{ blockIndex?, field, message }] }`; never 4xx for a content error, it is in `errors` |
 | `PUT /api/templates/<project>/<id>` | `{ template, hash? }` (`hash` absent for a new file) | 200 `{ hash }`; 409 when `hash` differs from the file on disk or a new id exists; 422 with `errors` when invalid (F9.8) |
 | `DELETE /api/templates/<project>/<id>` | `{ hash, confirm: "<id>" }` | 204; 409 when used by a project (F11.7) or the hash differs |
 | `GET /api/ship` | — | `{ files: string[] }`: the changed template files and modules |
-| `POST /api/ship` | `{ files: string[] }` (must equal `GET /api/ship`'s list) | `{ branch, url, notice }` (`notice`: the release text of F12.4), or 500 `{ error: { code: "ship_failed", step, output } }` (F12.3) |
+| `POST /api/ship` | `{ files: string[] }` (must equal `GET /api/ship`'s list) | `{ branch, url, notice }` (`notice`: the release text of F12.4), or 500 `{ error: { code: "ship_failed", step, output, branch? } }` (F12.3) |

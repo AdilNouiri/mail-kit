@@ -613,7 +613,7 @@ point; the review file is quoted where a task needs its measurements.
 ### T22 — Studio list page (M3)
 
 - **Depends on**: T17b, T19, T20
-- **Files**: `studio/views/list.ts`, `studio/routes/list.ts`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `spec/decisions/T22.md`
+- **Files**: `studio/views/list.ts`, `studio/routes/list.ts`, `studio/public/list.js`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `spec/decisions/T22.md`
 - **Agent**: `implementer` (sonnet, effort medium: fully specified, criteria tested)
 - **Priority**: high
 - **Estimate**: M
