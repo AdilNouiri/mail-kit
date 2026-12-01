@@ -178,11 +178,11 @@ describe("route registry", () => {
 });
 
 describe("413 closes the connection", () => {
-  const echo = (method: string): Route => ({
-    method,
+  const echo: Route = {
+    method: "PUT",
     path: "/echo",
     handle: async (request) => jsonResponse(200, { body: await request.json() }),
-  });
+  };
 
   /** Writes `data` on a raw socket; resolves with what came back once the server closes, or after 2 s. */
   function exchange(port: number, data: string): Promise<{ text: string; closed: boolean }> {
@@ -221,7 +221,7 @@ describe("413 closes the connection", () => {
     const studio = await startStudio({
       port: 0,
       scanRoots: [missingScanRoot],
-      routes: registry([[echo("PUT")]]),
+      routes: registry([[echo]]),
     });
     try {
       const { port } = studio.ctx;
@@ -241,7 +241,7 @@ describe("413 closes the connection", () => {
     const studio = await startStudio({
       port: 0,
       scanRoots: [missingScanRoot],
-      routes: registry([[echo("PUT")]]),
+      routes: registry([[echo]]),
     });
     try {
       const { port } = studio.ctx;
@@ -260,7 +260,7 @@ describe("413 closes the connection", () => {
     const studio = await startStudio({
       port: 0,
       scanRoots: [missingScanRoot],
-      routes: registry([[echo("PUT")]]),
+      routes: registry([[echo]]),
     });
     try {
       const { port } = studio.ctx;
