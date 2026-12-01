@@ -21,4 +21,11 @@
 | sample mail | A content shipped for the preview and the tests: `magic-link`, `code`, `notice` (`src/samples.ts`). |
 | preview gallery | The `preview/` folder the `preview` command writes: every theme with every sample mail, in html and PNG. |
 | test send | A real send of a rendered mail, through Resend, to a mailbox Claude reads, to check a real client (F8). |
+| template | A mail stored as data: project, id, name, theme id, subject, preheader, blocks with `{{variable}}` placeholders, and its variables with sample values. Type `Template`, file `templates/<project>/<id>.json` (M3). |
+| variable | A named placeholder `{{name}}` in a template's text or URL fields, filled by the consumer's values at render time. |
+| registry | The `templates/` folder: every template, grouped by project, and the modules `src/templates/<project>.ts` compiled from it. |
+| studio | The local web page `npm run studio` starts: template list, usage, editor, creator, live viewer, ship (M3). |
+| usage scan | The studio's read of the owner's repositories that finds which project imports which template, its `renderMail` calls, and senders without mail-kit (F10.4). |
+| code mail | A mail a consumer builds with a `renderMail` call in its own code, not from a template; shown read-only in the studio. |
+| ship | The studio action that commits the saved template files on a new branch and opens a draft pull request (F12). |
 | tag | A git tag `v<major>.<minor>.<patch>` of the repository; consumers install mail-kit from a tag. |

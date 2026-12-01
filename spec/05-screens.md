@@ -12,6 +12,7 @@ Rebuild: `node spec/images/src/build-mockups.mjs && spec/images/src/render-mocku
 | Majordome magic-link mail | the recipient's mail client | heading, paragraph, button « Me connecter », fallback link, note, footer | F2, F4, F7 |
 | Dream Studio sign-in code mail | the recipient's mail client | heading, paragraph, code, note, footer | F2, F4, F7 |
 | Preview gallery `preview/index.html` | Claude and the owner, local file | links to every theme × sample, html, txt and PNG | F5 |
+| Studio pages (M3) | the owner, `127.0.0.1` | section 5.4 | F10, F11, F12 |
 
 ## 5.1 The layout
 
@@ -58,7 +59,65 @@ The theme follows Dream Studio's mail-service: black banner, pink accent, system
 a spaced uppercase wordmark and no logo (the wordmark-only case of the banner). It shows
 the code block, which Majordome does not use.
 
-## 5.4 States the images do not show
+## 5.4 The studio (M3)
+
+The studio's pages are web pages, not mails, so their mockups follow
+`rules/code/frontend.md`: Basecoat over Tailwind CSS with the shared `theme.css`, static
+html in `images/src/studio/` linking one built `mockup.css`, rendered at 1280 × 800 and
+390 × 844, light only (dark follows the system through `theme.css`). Rebuild: the
+commands in `images/src/studio/README.md`.
+
+| Screen | Access | Content and actions | Features |
+| --- | --- | --- | --- |
+| Template list `/` | the owner, `http://127.0.0.1:4870/` | templates grouped by project with badges and usage, "In code" rows, senders without mail-kit, Rescan, New template | F10 |
+| Editor `/t/<project>/<id>` | the owner | fields and blocks on the left, live viewer on the right (light or dark, 600 or 390, text), checks, Save, Ship; on a phone two tabs | F11, F12 |
+| Creator `/new` | the owner | project, id, name, theme, language, start; Create | F11 |
+
+### Template list
+
+![Studio template list at 1280 × 800](images/05-studio-list.png)
+![Studio template list at 390 × 844](images/05-studio-list-phone.png)
+
+A project is a card with its rows: the name, the id muted under it, badges for the theme,
+the language, "changed", and the usage on the right ("used by majordome" or "not used
+yet"). On a wide screen, the code mails ("In code", a muted card per project, marked
+"not editable here") and "Sends mail without mail-kit" sit in a right column; on a phone
+they follow the projects, with "not editable here" in the card header. The top bar holds
+"Rescan" and "New template"; on a phone, "Rescan" is an icon button and a bottom tab bar
+holds "Templates" and "New".
+
+### Editor and viewer
+
+![Studio editor at 1280 × 800](images/05-studio-editor.png)
+![Studio editor, Preview tab, at 390 × 844](images/05-studio-editor-phone.png)
+
+The left column holds the subject, preheader, footer reason, then the blocks as
+collapsible cards (type badge, move up, move down, delete in a dropdown), "Add block",
+and the variables panel with their samples. The right column is the viewer: a segmented
+control for light or dark, 600 or 390, html or text; the mail in its sandboxed frame; the
+checks under it as badges (size, the main contrast pairs, errors; every pair in a
+popover). "Save" is the primary button; "Ship" a secondary one with a count of changed
+files. On a phone, "Edit" and "Preview" are two tabs, "Save" is a full-width sticky
+button above the bottom tab bar, and "Ship" sits in the header's "…" menu.
+
+### Creator
+
+![Studio creator at 1280 × 800](images/05-studio-new.png)
+![Studio creator at 390 × 844](images/05-studio-new-phone.png)
+
+One form: project (a select with "New project…"), id, name, theme, language, start
+(blank, a sample mail, or a copy of a template). "Create" opens the editor.
+
+### States the studio images do not show
+
+- An error: the block card with a red border and the message under its field, the
+  checks panel listing it, "Save" disabled.
+- A 409 on save: an alert "This template changed on disk" with "Reload".
+- Ship: a sheet listing the files, "Open pull request", then the pull request's URL, or
+  the failing step and its output.
+- A scan in progress: "Rescan" disabled with a spinner; a root not found as a muted line.
+
+## 5.5 States the mail images do not show
 
 - **Outlook classic (Word engine)**: no rounded corners, the button drawn by VML with the
   same colours, the fallback stacks instead of web fonts, the card fixed at 600 px.

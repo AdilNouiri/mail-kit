@@ -12,6 +12,7 @@ design for all their mails, with a theme per tool.
 | --- | --- | --- |
 | A tool's code (a consumer), written by Claude | Turn a theme and a few blocks into a finished mail in one call | Each mail sent |
 | The owner | See every tool's mails look the same and finished, each in its brand | When a tool or a mail is added |
+| The owner, in the studio (M3) | See every mail template and who uses it; change a wording or create a mail and see it live, then ship it | When a mail's text changes or a mail is added |
 | A recipient (for example `alice.martin@example.com`) | Read the mail and act on it, in any client, light or dark, on a phone | Each mail received |
 
 ## 1.2 Goals
@@ -36,6 +37,12 @@ design for all their mails, with a theme per tool.
 - A preview gallery of every theme and sample mail, rendered to PNG.
 - A test-send command to check real clients (M2).
 - A versioned package consumers install from GitHub.
+- A template registry: mails stored as JSON files in git (`templates/<project>/`),
+  compiled into typed modules, rendered with `renderTemplate` (M3).
+- The studio (M3): a local web page (`npm run studio`, `127.0.0.1` only) that lists the
+  templates and which project uses each, edits and creates them with a live viewer, and
+  ships a change as a pull request. Asked by the owner on 1 Dec 2026: "the preview
+  gallery exists but is not enough".
 
 ## 1.4 Out of scope
 
@@ -43,7 +50,14 @@ design for all their mails, with a theme per tool.
   mail-service). Different runtimes and providers; a kit that renders is enough.
 - Marketing mails and newsletters (Dream Studio's fan newsletters): later, as new blocks
   (image, list) in a new milestone, once transactional mails are adopted.
-- A visual editor or templates stored in a database: never, mails are code.
+- Templates stored in a database, a hosted editor, or an editor that changes a mail
+  without a pull request: never, mails stay code reviewed in git. The local studio of M3
+  edits files and ships them as pull requests (decision 16 reverses the former "no
+  visual editor" line, at the owner's request of 1 Dec 2026).
+- Editing a consumer's code mails (`renderMail` calls) from the studio: they are shown
+  read-only; a consumer moves a mail to the registry in its own session.
+- Editing themes in the studio: themes stay TypeScript (F1, F7).
+- Sending from the studio: test sends stay `npm run send-test` (F8).
 - Changing each consumer's code: done in that consumer's session.
 - Hosting the logo images: each consumer serves its own logo PNG on its own domain
   (decision 5).

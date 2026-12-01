@@ -1,7 +1,7 @@
 # mail-kit — specification
 
-- **Status**: approved
-- **Version**: 2026-11-28
+- **Status**: approved (M3 amendment approved by the owner on 1 Dec 2026)
+- **Version**: 2026-12-01
 - **Repository**: public GitHub repository `mail-kit` (open question 1)
 - **Tracking**: https://app.notion.com/p/425f92e578b581b39803df7f9692760f
 
@@ -16,9 +16,12 @@ folder is the single reference for every agent that builds it.
 | --- | --- | --- |
 | M1 | Majordome can import a tagged version and send its magic-link mail in the shared design, with its theme | F1, F2, F3, F4, F5, F6, F7 |
 | M2 | Every mail is sent for real and checked against emulations of Gmail web, Outlook.com and Apple Mail (no real-client check, decision 14), and the next tools can adopt it | F8 |
+| M3 | Studio: the owner lists every mail template and which project uses it, edits or creates a template with a live viewer, and ships the change as a pull request; templates stay files in git (decision 16) | F9, F10, F11, F12 |
 
 After M1, the Majordome app session is told (SendMessage) to adopt the tag. Adoption in
-each consumer is that consumer's own change, made in its own session.
+each consumer is that consumer's own change, made in its own session. After M3's tag, the
+Majordome app session is told to move its mails to the registry templates
+(`renderTemplate`).
 
 ## Contents
 

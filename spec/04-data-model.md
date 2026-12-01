@@ -1,6 +1,7 @@
 # 4. Data model
 
-mail-kit stores nothing: no database, no file written at run time. Its "data" are the
+mail-kit stores nothing: no database, no file written at run time. Only the studio (M3,
+a local dev tool, never part of `dist/`) writes files: the templates of section 4.5. Its "data" are the
 TypeScript types below, frozen in T0 (`src/types.ts`). Every consumer owns its themes and
 contents; mail-kit owns the built-in themes.
 
@@ -75,3 +76,35 @@ follows the `button` rule.
 
 - Migrations: none. A change of these types is a change of the package's major version
   when it breaks a consumer (F6).
+
+## 4.5 Template (M3)
+
+Stored as `templates/<project>/<id>.json`, keys in this order; compiled into
+`src/templates/<project>.ts` by `scripts/build-templates.ts` (F9.6). Owner: mail-kit's
+repository; written by hand, by Claude or by the studio's "Save" (F11.5), and changed only
+through a pull request (F12). The studio writes nothing else: no database, no cache file,
+no settings file.
+
+| Field | Type | Constraints | Description |
+| --- | --- | --- | --- |
+| `id` | string | required, `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, 2 to 60 characters, equals the file name; its camel case (the module's constant) is unique in its project, is not `templates` and not a JavaScript reserved word | `magic-link`, `booking-confirmed`. |
+| `project` | string | required, the same pattern, 2 to 40 characters, equals the folder name | The consumer it is written for (`majordome`). |
+| `name` | string | required, 1 to 80 characters | Name shown in the studio. |
+| `description` | string | optional, at most 300 characters | When the consumer sends it. |
+| `theme` | string | required, the `id` of a built-in theme | Checked against the `Theme` passed to `renderTemplate` (F9.5). |
+| `lang` | `"fr"` or `"en"` | required | The language of its text; shown in the list. |
+| `variables` | `{ name, description?, sample }[]` | 0 to 30; `name` `^[a-zA-Z][a-zA-Z0-9]{0,39}$`, unique; `sample` a string, at most 2,000 characters, `example.com` addresses and fictitious tokens only | Values the consumer passes; `sample` feeds the viewer and the tests. |
+| `subject` | string | as section 4.2, may hold placeholders | |
+| `preheader` | string | optional, as section 4.2 | |
+| `footerReason` | string | optional, as section 4.2 | |
+| `blocks` | `TemplateBlock[]` | 1 to 30 | A `Block` of section 4.3 plus an optional `when`: a variable name; the block is left out when that value is the empty string (F9.4). |
+
+- Placeholders `{{name}}` are allowed in every string field of a block (text, `content`
+  runs, `label`, `lead`, `url`, `code`) and in `subject`, `preheader` and `footerReason`.
+  Every placeholder names a declared variable and every variable is used (F9.8); a
+  variable used only as a block's `when` counts as used.
+- `renderTemplate(theme, template, values: Record<string, string>)` returns a
+  `RenderedMail`: it checks the values (F9.3) and the theme (F9.5), drops the `when`
+  blocks, replaces placeholders once, then calls `renderMail` (F9.1, F9.2).
+- `Template`, `TemplateBlock` and `TemplateVariable` join `src/types.ts` in T17; adding
+  them and `renderTemplate` is a minor version (`0.2.0`), nothing existing changes.
