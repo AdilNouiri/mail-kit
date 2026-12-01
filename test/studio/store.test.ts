@@ -28,88 +28,10 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...spied, default: spied };
 });
 
-// T18 builds checkTemplate, constantName and buildTemplates in parallel: the real ones run
-// once they exist; until then (a "not implemented yet" error) the smallest stand-in runs.
-vi.mock("../../scripts/template-check.ts", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../scripts/template-check.ts")>();
-  const pending = (error: unknown): boolean =>
-    error instanceof Error && error.message.includes("not implemented yet");
-  const fields = new Set([
-    "id",
-    "project",
-    "name",
-    "description",
-    "theme",
-    "lang",
-    "variables",
-    "subject",
-    "preheader",
-    "footerReason",
-    "blocks",
-  ]);
-  const standIn = (json: unknown, path: string) => {
-    const errors: { path: string; field: string; message: string }[] = [];
-    const add = (field: string, message: string): void => {
-      errors.push({ path, field, message });
-    };
-    if (typeof json !== "object" || json === null || Array.isArray(json)) {
-      add("", "A template is a JSON object.");
-      return { errors };
-    }
-    const fieldsOf = json as Record<string, unknown>;
-    for (const key of Object.keys(fieldsOf)) if (!fields.has(key)) add(key, "Unknown field.");
-    const [, folder, file] = path.split("/");
-    if (fieldsOf.id !== file?.replace(/\.json$/, "")) add("id", "Differs from the file name.");
-    if (fieldsOf.project !== folder) add("project", "Differs from the folder name.");
-    if (fieldsOf.theme !== "majordome" && fieldsOf.theme !== "dream-studio") {
-      add("theme", "Not a built-in theme.");
-    }
-    if (typeof fieldsOf.name !== "string" || fieldsOf.name === "") add("name", "Required.");
-    if (typeof fieldsOf.subject !== "string") add("subject", "Required.");
-    if (!Array.isArray(fieldsOf.variables)) add("variables", "Required.");
-    if (!Array.isArray(fieldsOf.blocks) || fieldsOf.blocks.length === 0) add("blocks", "Required.");
-    return errors.length > 0
-      ? { errors }
-      : { template: json as import("../../src/types.ts").Template, errors };
-  };
-  return {
-    ...real,
-    checkTemplate: vi.fn((json: unknown, path: string) => {
-      try {
-        return real.checkTemplate(json, path);
-      } catch (error) {
-        if (pending(error)) return standIn(json, path);
-        throw error;
-      }
-    }),
-    constantName: vi.fn((id: string) => {
-      try {
-        return real.constantName(id);
-      } catch (error) {
-        if (pending(error)) return id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
-        throw error;
-      }
-    }),
-  };
-});
-
+// A spy over the real build: tests read its calls and make one build fail.
 vi.mock("../../scripts/build-templates.ts", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../scripts/build-templates.ts")>();
-  return {
-    ...real,
-    buildTemplates: vi.fn(
-      async (options: import("../../scripts/build-templates.ts").BuildOptions) => {
-        try {
-          return await real.buildTemplates(options);
-        } catch (error) {
-          if (error instanceof Error && error.message.includes("not implemented yet")) {
-            return { errors: [], modules: [] };
-          }
-          throw error;
-        }
-      },
-    ),
-  };
+  return { ...real, buildTemplates: vi.fn(real.buildTemplates) };
 });
 
 function template(id: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {

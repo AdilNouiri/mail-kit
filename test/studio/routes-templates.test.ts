@@ -22,9 +22,8 @@ function send(port: number, raw: RawRequest): Promise<RawResponse> {
   return sendRaw(port, { ...raw, body, headers });
 }
 
-// T17b (readJsonBody), T18 (checkTemplate, constantName, buildTemplates) and T19 (scan) are
-// built in parallel: the real functions run once they exist; until then (a "not
-// implemented" error) the smallest stand-in runs.
+// T17b builds readJsonBody in parallel: the real one runs once it exists; until then (its
+// 501) the body is read and parsed here.
 vi.mock("../../studio/guard.ts", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../studio/guard.ts")>();
   const { StudioError } = await import("../../studio/types.ts");
@@ -47,110 +46,10 @@ vi.mock("../../studio/guard.ts", async (importOriginal) => {
   };
 });
 
-vi.mock("../../scripts/template-check.ts", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../scripts/template-check.ts")>();
-  const notYet = (error: unknown): boolean =>
-    error instanceof Error && error.message.includes("not implemented yet");
-  const fields = new Set([
-    "id",
-    "project",
-    "name",
-    "description",
-    "theme",
-    "lang",
-    "variables",
-    "subject",
-    "preheader",
-    "footerReason",
-    "blocks",
-  ]);
-  const standIn = (json: unknown, path: string) => {
-    const errors: { path: string; field: string; message: string }[] = [];
-    const add = (field: string, message: string): void => {
-      errors.push({ path, field, message });
-    };
-    if (typeof json !== "object" || json === null || Array.isArray(json)) {
-      add("", "A template is a JSON object.");
-      return { errors };
-    }
-    const fieldsOf = json as Record<string, unknown>;
-    for (const key of Object.keys(fieldsOf)) if (!fields.has(key)) add(key, "Unknown field.");
-    const [, folder, file] = path.split("/");
-    if (fieldsOf.id !== file?.replace(/\.json$/, "")) add("id", "Differs from the file name.");
-    if (fieldsOf.project !== folder) add("project", "Differs from the folder name.");
-    if (fieldsOf.theme !== "majordome" && fieldsOf.theme !== "dream-studio") {
-      add("theme", "Not a built-in theme.");
-    }
-    if (typeof fieldsOf.name !== "string" || fieldsOf.name === "") add("name", "Required.");
-    if (typeof fieldsOf.subject !== "string") add("subject", "Required.");
-    if (!Array.isArray(fieldsOf.variables)) add("variables", "Required.");
-    if (!Array.isArray(fieldsOf.blocks) || fieldsOf.blocks.length === 0) add("blocks", "Required.");
-    return errors.length > 0
-      ? { errors }
-      : { template: json as import("../../src/types.ts").Template, errors };
-  };
-  return {
-    ...real,
-    checkTemplate: (json: unknown, path: string) => {
-      try {
-        return real.checkTemplate(json, path);
-      } catch (error) {
-        if (notYet(error)) return standIn(json, path);
-        throw error;
-      }
-    },
-    constantName: (id: string) => {
-      try {
-        return real.constantName(id);
-      } catch (error) {
-        if (notYet(error)) return id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
-        throw error;
-      }
-    },
-  };
-});
-
-vi.mock("../../scripts/build-templates.ts", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../scripts/build-templates.ts")>();
-  return {
-    ...real,
-    buildTemplates: async (options: import("../../scripts/build-templates.ts").BuildOptions) => {
-      try {
-        return await real.buildTemplates(options);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes("not implemented yet")) {
-          return { errors: [], modules: [] };
-        }
-        throw error;
-      }
-    },
-  };
-});
-
+// A spy over the real scan: tests count its runs and give one run a consumer.
 vi.mock("../../studio/scan.ts", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../studio/scan.ts")>();
-  return {
-    ...real,
-    scan: vi.fn(
-      async (roots: readonly string[], ctx: import("../../studio/types.ts").ScanContext) => {
-        try {
-          return await real.scan(roots, ctx);
-        } catch (error) {
-          if (!(error instanceof Error && error.message.includes("not implemented yet"))) {
-            throw error;
-          }
-          return {
-            scannedAt: ctx.now().toISOString(),
-            roots: roots.map((path) => ({ path, found: false })),
-            consumers: [],
-            codeMails: [],
-            otherSenders: [],
-            warnings: [],
-          };
-        }
-      },
-    ),
-  };
+  return { ...real, scan: vi.fn(real.scan) };
 });
 
 function template(id: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
