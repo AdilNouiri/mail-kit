@@ -367,11 +367,11 @@ describe("path rules of section 8", () => {
       vi.clearAllMocks();
       const label = `${project} / ${id}`;
       for (const attempt of [
-        readTemplate(ctx, project, id),
-        writeTemplate(ctx, project, id, template(id, { project }), undefined),
-        deleteTemplate(ctx, project, id, sha256(welcomeBytes)),
+        () => readTemplate(ctx, project, id),
+        () => writeTemplate(ctx, project, id, template(id, { project }), undefined),
+        () => deleteTemplate(ctx, project, id, sha256(welcomeBytes)),
       ]) {
-        const error = await refusal(attempt);
+        const error = await refusal(attempt());
         expect(error.status, label).toBe(400);
         expect(error.code, label).toBe("invalid_path");
       }
@@ -421,17 +421,18 @@ describe("path rules of section 8", () => {
       await symlink(target, link);
       const targetHash = sha256(await readFile(target));
       for (const attempt of [
-        readTemplate(ctx, "acme", "linked-mail"),
-        writeTemplate(
-          ctx,
-          "acme",
-          "linked-mail",
-          template("linked-mail", { name: "Changed" }),
-          targetHash,
-        ),
-        deleteTemplate(ctx, "acme", "linked-mail", targetHash),
+        () => readTemplate(ctx, "acme", "linked-mail"),
+        () =>
+          writeTemplate(
+            ctx,
+            "acme",
+            "linked-mail",
+            template("linked-mail", { name: "Changed" }),
+            targetHash,
+          ),
+        () => deleteTemplate(ctx, "acme", "linked-mail", targetHash),
       ]) {
-        const error = await refusal(attempt);
+        const error = await refusal(attempt());
         expect(error.status).toBe(400);
         expect(error.code).toBe("invalid_path");
       }
