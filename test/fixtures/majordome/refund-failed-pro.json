@@ -1,0 +1,41 @@
+{
+  "template": "refund-failed-pro",
+  "cases": [
+    {
+      "branch": "refund failed",
+      "inputs": {
+        "mail": "refundFailed",
+        "booking": { "cancelled_by": "client", "deposit_status": "refund_failed" },
+        "context": {}
+      },
+      "values": {
+        "deposit": "15 €",
+        "clientFirstName": "Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "detailUrl": "https://app.example.com/agenda/rdv/booking-1"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Un remboursement n'a pas pu être fait",
+        "blocks": [
+          { "type": "heading", "text": "Un remboursement n'a pas pu être fait" },
+          {
+            "type": "paragraph",
+            "content": "L'acompte de 15 € de Léa (Pose gel, jeudi 3 décembre à 14 h 00) n'a pas pu être remboursé par Stripe."
+          },
+          {
+            "type": "paragraph",
+            "content": "Majordome réessaie chaque jour pendant 7 jours. Vous pouvez aussi réessayer depuis le rendez-vous."
+          },
+          {
+            "type": "button",
+            "label": "Voir le rendez-vous",
+            "url": "https://app.example.com/agenda/rdv/booking-1"
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome."
+      }
+    }
+  ]
+}

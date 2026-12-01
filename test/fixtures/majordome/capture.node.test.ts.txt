@@ -1,0 +1,465 @@
+// Captures the fixtures of this folder from Majordome's code mails (T21, F9.9).
+// Not run by mail-kit: it runs as a vitest file inside a temporary copy of Majordome's
+// app, never in Majordome's repository. The steps are in spec/decisions/T21.md (D3).
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it, vi } from "vitest";
+
+const calls = vi.hoisted(() => ({
+  inputs: new Map<object, unknown>(),
+  renders: [] as { theme: object; content: unknown }[],
+}));
+
+vi.mock("mail-kit", async (importOriginal) => {
+  const real = await importOriginal<typeof import("mail-kit")>();
+  return {
+    ...real,
+    defineTheme: (input: Parameters<typeof real.defineTheme>[0]) => {
+      const theme = real.defineTheme(input);
+      calls.inputs.set(theme, structuredClone(input));
+      return theme;
+    },
+    renderMail: (theme: Parameters<typeof real.renderMail>[0], content: Parameters<typeof real.renderMail>[1]) => {
+      calls.renders.push({ theme, content: structuredClone(content) });
+      return real.renderMail(theme, content);
+    },
+  };
+});
+
+const { majordome } = await import("mail-kit/themes/majordome");
+const { linkMail } = await import("../src/features/auth/mail");
+const { bookingMails } = await import("../src/booking/mails");
+const { formatDayFr, formatEuros, formatTimeFr, parisDate } = await import("../src/booking/time");
+
+const OUT = process.env.T21_OUT ?? "/tmp/t21-out";
+const APP = "https://app.example.com";
+const LOCAL_APP = "http://localhost:8787";
+const CLIENT = "client@example.com";
+const PRO = "pro@example.com";
+/** Thursday 3 December 2026, 14:00 in Paris. */
+const STARTS_AT = Date.UTC(2026, 11, 3, 13, 0, 0);
+/** Tuesday 1 December 2026, 9:30 in Paris. */
+const PREVIOUS_AT = Date.UTC(2026, 11, 1, 8, 30, 0);
+const CREATED_AT = Date.UTC(2026, 10, 30, 9, 15, 0);
+
+const baseBooking = {
+  id: "booking-1",
+  pro_id: "pro-1",
+  client_id: "client-1",
+  source: "online",
+  status: "confirmed",
+  service_id: "service-1",
+  service_name: "Pose gel",
+  price_cents: 4500,
+  starts_at: STARTS_AT,
+  ends_at: STARTS_AT + 3_600_000,
+  buffer_minutes: 0,
+  deposit_cents: 1500,
+  deposit_status: "paid",
+  notice_hours: 48,
+  hold_expires_at: null,
+  checkout_session_id: null,
+  payment_intent_id: null,
+  deposit_paid_at: null,
+  refund_id: null,
+  refund_attempts: 0,
+  fault_mails_at: null,
+  cancelled_at: null,
+  cancelled_by: null,
+  created_at: CREATED_AT,
+  updated_at: CREATED_AT,
+};
+
+const baseContext = {
+  slug: "atelier-lea",
+  salonName: "Atelier Léa",
+  proEmail: PRO,
+  clientFirstName: "Léa",
+  clientEmail: CLIENT as string | null,
+  address: "12 rue des Lilas, 75011 Paris" as string | null,
+  manageUrl: "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234" as
+    | string
+    | null,
+};
+
+type Booking = typeof baseBooking;
+type Context = typeof baseContext & {
+  previous?: { startsAt: number; endsAt: number };
+  movedBy?: "client" | "pro";
+};
+
+interface CaseInput {
+  branch: string;
+  mail: "clientConfirmed" | "proNewBooking" | "moved" | "cancelled" | "refundFailed" | "faultRefund";
+  booking?: Partial<Booking>;
+  context?: Partial<Context>;
+  /** The client's last name the D1 stub answers; "throw" makes the read fail. */
+  lastName?: string | null | "throw";
+  appOrigin?: string;
+}
+
+function whenFr(ms: number): string {
+  return `${formatDayFr(parisDate(ms))} à ${formatTimeFr(ms)}`;
+}
+
+function depositLine(b: Booking): string {
+  const amount = formatEuros(b.deposit_cents);
+  switch (b.deposit_status) {
+    case "none":
+      return "Sans acompte";
+    case "pending":
+      return `Acompte de ${amount} en attente`;
+    case "paid":
+      return `Acompte de ${amount} payé`;
+    case "kept":
+      return "Acompte conservé";
+    case "refunded":
+      return "Acompte remboursé";
+    default:
+      return `Acompte de ${amount} en cours de remboursement`;
+  }
+}
+
+function refunding(b: Booking): boolean {
+  return b.deposit_status === "refund_pending" || b.deposit_status === "refunded";
+}
+
+/** The values a consumer of each template computes from the same inputs. */
+function valuesFor(
+  template: string,
+  b: Booking,
+  c: Context,
+  lastName: string | null,
+  appOrigin: string,
+): Record<string, string> {
+  const when = whenFr(b.starts_at);
+  const amount = formatEuros(b.deposit_cents);
+  const detailUrl = `${appOrigin}/agenda/rdv/${encodeURIComponent(b.id)}`;
+  const previousWhen = c.previous ? whenFr(c.previous.startsAt) : "";
+  const refundAmount = b.deposit_cents > 0 && refunding(b) ? amount : "";
+  const keptAmount = b.deposit_status === "kept" ? amount : "";
+  switch (template) {
+    case "booking-confirmed":
+      return {
+        clientFirstName: c.clientFirstName,
+        salonName: c.salonName,
+        serviceName: b.service_name,
+        when,
+        address: c.address ?? "",
+        price: formatEuros(b.price_cents),
+        depositLine: depositLine(b),
+        noticeHours: b.deposit_cents > 0 ? String(b.notice_hours) : "",
+        ruleSalon: c.salonName.trim() ? c.salonName.trim() : "le salon",
+        manageUrl: c.manageUrl ?? "",
+      };
+    case "booking-new-pro": {
+      const initial = lastName ? ` ${Array.from(lastName)[0]?.toUpperCase()}.` : "";
+      return {
+        clientName: `${c.clientFirstName}${initial}`,
+        when,
+        serviceName: b.service_name,
+        depositLine: depositLine(b),
+        detailUrl,
+      };
+    }
+    case "booking-moved-client":
+      return {
+        clientFirstName: c.clientFirstName,
+        salonName: c.salonName,
+        serviceName: b.service_name,
+        previousWhen,
+        when,
+        address: c.address ?? "",
+        manageUrl: c.manageUrl ?? "",
+      };
+    case "booking-moved-pro":
+      return {
+        clientFirstName: c.clientFirstName,
+        serviceName: b.service_name,
+        previousWhen,
+        when,
+        detailUrl,
+      };
+    case "booking-cancelled-client":
+      return {
+        clientFirstName: c.clientFirstName,
+        salonName: c.salonName,
+        serviceName: b.service_name,
+        when,
+        refundAmount,
+        keptAmount,
+      };
+    case "booking-cancelled-pro":
+      return {
+        clientFirstName: c.clientFirstName,
+        serviceName: b.service_name,
+        when,
+        refundAmount,
+        keptAmount,
+        detailUrl,
+      };
+    case "refund-failed-pro":
+      return {
+        deposit: amount,
+        clientFirstName: c.clientFirstName,
+        serviceName: b.service_name,
+        when,
+        detailUrl,
+      };
+    case "fault-refund-client":
+      return { clientFirstName: c.clientFirstName, when, salonName: c.salonName, deposit: amount };
+    case "fault-refund-pro":
+      return {
+        clientFirstName: c.clientFirstName,
+        when,
+        serviceName: b.service_name,
+        deposit: amount,
+        detailUrl,
+      };
+    default:
+      throw new Error(`no values for ${template}`);
+  }
+}
+
+const TEMPLATE_OF: Record<CaseInput["mail"], { client?: string; pro?: string }> = {
+  clientConfirmed: { client: "booking-confirmed" },
+  proNewBooking: { pro: "booking-new-pro" },
+  moved: { client: "booking-moved-client", pro: "booking-moved-pro" },
+  cancelled: { client: "booking-cancelled-client", pro: "booking-cancelled-pro" },
+  refundFailed: { pro: "refund-failed-pro" },
+  faultRefund: { client: "fault-refund-client", pro: "fault-refund-pro" },
+};
+
+const cases: CaseInput[] = [
+  { branch: "deposit paid, address, manage link", mail: "clientConfirmed" },
+  {
+    branch: "no deposit, no address, no manage link",
+    mail: "clientConfirmed",
+    booking: { deposit_cents: 0, deposit_status: "none" },
+    context: { address: null, manageUrl: null },
+  },
+  {
+    branch: "deposit pending, blank salon name",
+    mail: "clientConfirmed",
+    booking: { deposit_status: "pending", notice_hours: 24 },
+    context: { salonName: "  " },
+  },
+  { branch: "no client address: no mail", mail: "clientConfirmed", context: { clientEmail: null } },
+  { branch: "last name known", mail: "proNewBooking", lastName: "durand" },
+  {
+    branch: "no last name, no deposit",
+    mail: "proNewBooking",
+    lastName: null,
+    booking: { deposit_cents: 0, deposit_status: "none" },
+  },
+  {
+    branch: "last name read fails, local app origin",
+    mail: "proNewBooking",
+    lastName: "throw",
+    appOrigin: LOCAL_APP,
+    booking: { deposit_status: "refund_failed" },
+  },
+  {
+    branch: "moved by the client, previous time known",
+    mail: "moved",
+    context: {
+      movedBy: "client",
+      previous: { startsAt: PREVIOUS_AT, endsAt: PREVIOUS_AT + 3_600_000 },
+    },
+  },
+  {
+    branch: "moved by the pro, no previous time, no address, no manage link",
+    mail: "moved",
+    context: { movedBy: "pro", address: null, manageUrl: null },
+  },
+  {
+    branch: "moved by the client, no previous time, no client address",
+    mail: "moved",
+    context: { movedBy: "client", clientEmail: null },
+  },
+  {
+    branch: "cancelled by the client, refund pending",
+    mail: "cancelled",
+    booking: { cancelled_by: "client", deposit_status: "refund_pending" },
+  },
+  {
+    branch: "cancelled by the client, deposit kept",
+    mail: "cancelled",
+    booking: { cancelled_by: "client", deposit_status: "kept" },
+  },
+  {
+    branch: "cancelled by the client, refund failed",
+    mail: "cancelled",
+    booking: { cancelled_by: "client", deposit_status: "refund_failed" },
+  },
+  {
+    branch: "cancelled by the pro, deposit refunded",
+    mail: "cancelled",
+    booking: { cancelled_by: "pro", deposit_status: "refunded" },
+  },
+  {
+    branch: "cancelled by the pro, no deposit",
+    mail: "cancelled",
+    booking: { cancelled_by: "pro", deposit_cents: 0, deposit_status: "none" },
+  },
+  {
+    branch: "refund failed",
+    mail: "refundFailed",
+    booking: { cancelled_by: "client", deposit_status: "refund_failed" },
+  },
+  {
+    branch: "payment too late, both mails",
+    mail: "faultRefund",
+    booking: { deposit_status: "refund_pending" },
+  },
+  {
+    branch: "payment too late, no client address",
+    mail: "faultRefund",
+    booking: { deposit_status: "refund_pending" },
+    context: { clientEmail: null },
+  },
+];
+
+function d1Stub(lastName: string | null | "throw") {
+  return {
+    prepare: () => ({
+      bind: () => ({
+        first: async () => {
+          if (lastName === "throw") throw new Error("D1 stub: read failed");
+          return { last_name: lastName };
+        },
+      }),
+    }),
+  };
+}
+
+function themeKey(theme: object, keys: Map<string, unknown>): string | null {
+  if (theme === majordome) return null;
+  const input = calls.inputs.get(theme);
+  if (!input) throw new Error("theme not made by defineTheme");
+  const link = (input as { footer: { link?: unknown } }).footer.link;
+  const key = link ? "app-https" : "app-local";
+  keys.set(key, input);
+  return key;
+}
+
+it("captures Majordome's code mails", async () => {
+  const fixtures = new Map<string, { branch: string; inputs: unknown; values: unknown; themeInput: string | null; content: unknown }[]>();
+  const themeInputs = new Map<string, unknown>();
+  const add = (template: string, entry: { branch: string; inputs: unknown; values: unknown; themeInput: string | null; content: unknown }) => {
+    fixtures.set(template, [...(fixtures.get(template) ?? []), entry]);
+  };
+
+  calls.renders.length = 0;
+  const url = "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234";
+  const link = await linkMail(PRO, url);
+  expect(calls.renders).toHaveLength(1);
+  const [linkRender] = calls.renders;
+  add("magic-link", {
+    branch: "sign-in link",
+    inputs: { to: PRO, url },
+    values: { url },
+    themeInput: themeKey(linkRender!.theme, themeInputs),
+    content: linkRender!.content,
+  });
+  expect(link.to).toBe(PRO);
+
+  const noMail: string[] = [];
+  for (const input of cases) {
+    const booking = { ...baseBooking, ...input.booking } as Booking;
+    const context = { ...baseContext, ...input.context } as Context;
+    const appOrigin = input.appOrigin ?? APP;
+    const lastName = input.lastName === undefined ? "durand" : input.lastName;
+    const sent: { to: string }[] = [];
+    const pending: Promise<unknown>[] = [];
+    const ctx = {
+      db: d1Stub(lastName),
+      config: { appOrigin, bookingOrigin: "https://rdv.example.com", linkSecret: new Uint8Array(32), stripe: null },
+      deps: {
+        log: (event: string) => {
+          throw new Error(`unexpected log ${event}`);
+        },
+        waitUntil: (p: Promise<unknown>) => {
+          pending.push(p);
+        },
+        mail: {
+          send: async (m: { to: string }) => {
+            sent.push(m);
+            return "sent";
+          },
+        },
+      },
+    };
+    calls.renders.length = 0;
+    // biome-ignore lint/suspicious/noExplicitAny: stubbed context
+    bookingMails(ctx as any)[input.mail](booking as any, context as any);
+    await Promise.all(pending);
+    expect(calls.renders).toHaveLength(sent.length);
+    if (sent.length === 0) noMail.push(input.branch);
+    sent.forEach((message, i) => {
+      const side = message.to === PRO ? "pro" : "client";
+      const template = TEMPLATE_OF[input.mail][side];
+      if (!template) throw new Error(`no ${side} template for ${input.mail}`);
+      const render = calls.renders[i]!;
+      add(template, {
+        branch: input.branch,
+        inputs: {
+          mail: input.mail,
+          booking: input.booking ?? {},
+          context: input.context ?? {},
+          ...(input.lastName === undefined ? {} : { lastName: input.lastName }),
+          ...(input.appOrigin === undefined ? {} : { appOrigin: input.appOrigin }),
+        },
+        values: valuesFor(template, booking, context, lastName === "throw" ? null : lastName, appOrigin),
+        themeInput: themeKey(render.theme, themeInputs),
+        content: render.content,
+      });
+    });
+  }
+
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(
+    join(OUT, "common.json"),
+    toJson({
+      source: `Majordome app/src at main ${process.env.T21_SOURCE ?? "unknown"}`,
+      baseBooking,
+      baseContext,
+      appOrigin: APP,
+      themeInputs: Object.fromEntries([...themeInputs].sort(([a], [b]) => a.localeCompare(b))),
+      noMail,
+    }),
+  );
+  for (const [template, entries] of fixtures) {
+    writeFileSync(join(OUT, `${template}.json`), toJson({ template, cases: entries }));
+  }
+});
+
+/** JSON as mail-kit's Biome formats it: a value that fits in 100 columns stays on one line. */
+function toJson(value: unknown): string {
+  const flat = (x: unknown): string =>
+    Array.isArray(x)
+      ? `[${x.map(flat).join(", ")}]`
+      : x !== null && typeof x === "object"
+        ? Object.keys(x).length === 0
+          ? "{}"
+          : `{ ${Object.entries(x)
+              .map(([k, v]) => `${JSON.stringify(k)}: ${flat(v)}`)
+              .join(", ")} }`
+        : JSON.stringify(x);
+  const ser = (x: unknown, indent: string, prefix: number, comma: number): string => {
+    const one = flat(x);
+    if (x === null || typeof x !== "object" || indent.length + prefix + one.length + comma <= 100)
+      return one;
+    const next = `${indent}  `;
+    const entries: [string, unknown][] = Array.isArray(x)
+      ? x.map((y) => ["", y])
+      : Object.entries(x).map(([k, v]) => [`${JSON.stringify(k)}: `, v]);
+    const items = entries.map(
+      ([key, v], i) => `${next}${key}${ser(v, next, key.length, i < entries.length - 1 ? 1 : 0)}`,
+    );
+    return Array.isArray(x)
+      ? `[\n${items.join(",\n")}\n${indent}]`
+      : `{\n${items.join(",\n")}\n${indent}}`;
+  };
+  return `${ser(value, "", 0, 0)}\n`;
+}

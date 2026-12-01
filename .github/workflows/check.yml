@@ -31,4 +31,4 @@ jobs:
       - run: npm ci
       - run: npx biome ci
       - run: npx tsc --noEmit
-      - run: npx vitest run --exclude test/lint/browser.test.ts --exclude test/lint/code-width.test.ts --exclude test/mockup-match.test.ts --exclude test/preview.test.ts
+      - run: npx vitest run --exclude test/lint/browser.test.ts --exclude test/lint/code-width.test.ts --exclude test/mockup-match.test.ts --exclude test/preview.test.ts --exclude 'test/**/*.browser.test.ts'

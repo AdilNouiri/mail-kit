@@ -1,0 +1,34 @@
+{
+  "template": "magic-link",
+  "cases": [
+    {
+      "branch": "sign-in link",
+      "inputs": {
+        "to": "pro@example.com",
+        "url": "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234"
+      },
+      "values": { "url": "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234" },
+      "themeInput": null,
+      "content": {
+        "subject": "Votre lien de connexion Majordome",
+        "preheader": "Valable 15 minutes, une seule fois.",
+        "blocks": [
+          { "type": "heading", "text": "Votre lien de connexion" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour, touchez le bouton pour ouvrir votre espace Majordome."
+          },
+          {
+            "type": "button",
+            "label": "Me connecter",
+            "url": "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234"
+          },
+          {
+            "type": "note",
+            "content": "Le lien est valable 15 minutes et ne sert qu'une fois. Vous n'avez rien demandé ? Ignorez cet e-mail, rien ne sera créé."
+          }
+        ]
+      }
+    }
+  ]
+}

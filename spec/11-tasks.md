@@ -3,7 +3,7 @@
 T0 runs first and alone. Two tasks with no dependency between them never modify the same
 file.
 
-Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T25.
+Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T26, T27; 18 = T25; 19 = T28.
 
 M3 (the studio) starts at T17, which plays T0's role for it: it freezes the new types,
 the studio server's route registry and the test helpers, so that T18 to T24 never share a
@@ -37,7 +37,10 @@ file.
 | T22 | 16 |
 | T23 | 16 |
 | T24 | 16 |
-| T25 | 17 |
+| T25 | 18 |
+| T26 | 17 |
+| T27 | 17 |
+| T28 | 19 |
 
 ### T0 — Skeleton, tooling and frozen interfaces
 
@@ -613,7 +616,7 @@ point; the review file is quoted where a task needs its measurements.
 ### T22 — Studio list page (M3)
 
 - **Depends on**: T17b, T19, T20
-- **Files**: `studio/views/list.ts`, `studio/routes/list.ts`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `spec/decisions/T22.md`
+- **Files**: `studio/views/list.ts`, `studio/routes/list.ts`, `studio/public/list.js`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `spec/decisions/T22.md`
 - **Agent**: `implementer` (sonnet, effort medium: fully specified, criteria tested)
 - **Priority**: high
 - **Estimate**: M
@@ -685,9 +688,95 @@ point; the review file is quoted where a task needs its measurements.
   working tree untouched
   (tested with an unrelated changed file); `heavy npm run check` green.
 
+### T26 — Studio hardening found during M3 (M3)
+
+- **Depends on**: T17b, T18, T20, T24
+- **Files**: `studio/server.ts`, `studio/types.ts`, `scripts/build-templates.ts`, `test/studio/helpers.ts`, `test/studio/server.test.ts`, `test/studio/ship.test.ts`, `test/build-templates.test.ts`, `spec/decisions/T26.md`
+- **Agent**: `implementer` (opus, effort high: security, request handling and file writes of the studio)
+- **Sensitive**: security (request body limits, writes that could follow a symbolic link).
+- **Priority**: medium
+- **Estimate**: S
+- **Covers**: F9, F10
+- **Content**: the items found by the reviews of T17b, T20 and T24 (decision logs
+  T17b D5, T20, T24 D9), as one batch:
+  - [ ] `studio/server.ts`: a 413 answer sends `Connection: close`, so Node stops
+    reading the rest of the body.
+  - [ ] `studio/types.ts`: the `StudioContext.origin` comment says writes need
+    `Origin` = `http://` + the validated `Host` (T17b D2); comment only, no type change.
+  - [ ] `scripts/build-templates.ts`: writes `src/templates/<project>.ts` through a
+    temporary file and a rename, and refuses a symbolic link at that path.
+  - [ ] `test/studio/helpers.ts`: `send()` sets `Content-Length` on a `DELETE` body.
+  - [ ] `test/studio/server.test.ts`: the port test no longer fails when the OS hands
+    out port 65535.
+  - [ ] `test/studio/ship.test.ts`: the `vi.mock` of `studio/store.ts` (T24 D9) is
+    removed; the real store runs.
+- **Criterion**: each item has a test that failed before it (the comment item aside);
+  `heavy npm run check` green.
+
+### T28 — Fixes from the M3 final review (M3)
+
+- **Depends on**: T25
+- **Files**: `test/studio/server.test.ts`, `studio/routes/index.ts`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `studio/routes/render.ts`, `test/studio/render.test.ts`, `studio/ship.ts`, `test/studio/ship.test.ts`, `studio/types.ts`, `test/studio/scan.test.ts`, `spec/06-api.md`, `spec/decisions/T28.md`
+- **Agent**: `implementer` (opus, effort high: security, the ship runs commands in the owner's checkout)
+- **Sensitive**: security (the ship's test step and its writes into the owner's `node_modules`).
+- **Priority**: high
+- **Estimate**: S
+- **Covers**: F10, F11, F12
+- **Content**: the points of the M3 final review on `14df8d2`, as one batch:
+  - [ ] `test/studio/server.test.ts` (about lines 393 and 402): the tests that start
+    `node studio/server.ts` several times pass under load (a timeout of 30 s, or the
+    starts run at once); blocking.
+  - [ ] `studio/routes/index.ts`: the dead `placeholder` route for `GET /` is removed, and
+    the tests that name it are updated.
+  - [ ] `test/studio/list.test.ts`, `list.browser.test.ts`: the stale "T20 in parallel"
+    stub comments go, and a test asserts a real template row on `GET /`.
+  - [ ] `studio/routes/render.ts`: a template with a non-string `subject` answers 400
+    `invalid_body`, not 500, with a test.
+  - [ ] `studio/ship.ts`: the ship's vitest step runs with its cache off
+    (`--cache=false` or a cache folder in the temporary worktree), so it never writes
+    into the owner's `node_modules`, with a test.
+  - [ ] `studio/types.ts`, `test/studio/scan.test.ts`: a placeholder replaces the
+    owner's real GitHub handle (comment and test data only; no type change).
+  - [ ] `spec/06-api.md` 6.3: the ship row lists its 409 `conflict`,
+    `nothing_to_ship`, `ship_running` and 400 `invalid_body` answers, as `studio/ship.ts`
+    returns them.
+- **Criterion**: each code item has a test that failed before it; `heavy npm run check`
+  green.
+
+### T27 — Studio visual fixes from the M3 visual check (M3)
+
+- **Depends on**: T22, T23
+- **Files**: `studio/views/list.ts`, `studio/public/list.js`, `studio/views/editor.ts`, `studio/views/new.ts`, `studio/public/app.js`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `test/studio/editor.browser.test.ts`, `spec/05-screens.md`, `spec/decisions/T27.md`
+- **Agent**: `implementer` (opus, effort medium: several screens, layout judgement against the mockups)
+- **Priority**: medium
+- **Estimate**: M
+- **Covers**: F10, F11, F12
+- **Content**: the defects of the M3 visual check on `fdd410b` (screenshots at 1280 × 800
+  and 390 × 844 against `spec/05-screens.md` 5.4 and the `05-studio-*` mockups), as one
+  batch:
+  - [ ] List: a project with no consumer shows the "no consumer found" line; code-mail
+    and sender paths are shown relative to their repository, never absolute. The
+    per-consumer version tag stays dropped (T22 D2): `05-screens.md` says so.
+  - [ ] Editor at 390: tabs, block buttons and the breadcrumb are at least 44 px high
+    (F11.8, `rules/code/frontend.md`).
+  - [ ] Editor at 390: a block summary keeps readable text next to its badge (no
+    two-letter cut).
+  - [ ] Editor at 390: the viewer controls fit on one row, or wrap on purpose as the
+    mockup shows.
+  - [ ] Editor: the block with an error gets the red border of 5.4 "States".
+  - [ ] Editor: a sample value the render refuses (a `ftp:` URL) shows its error on the
+    field or block it comes from; Save follows F11 (sample values are not saved:
+    record which rule applies).
+  - [ ] Creator: only the chosen start card looks selected; the default project and theme
+    are the first real ones, not `example`.
+  - [ ] Ship sheet: the F12.4 release notice text is visible before Confirm when the spec
+    asks for it, else recorded.
+- **Criterion**: each item proven by a browser test or a screenshot at both widths named
+  in `spec/decisions/T27.md`; `heavy npm run check` green.
+
 ### T25 — Studio docs and release 0.2.0 (M3)
 
-- **Depends on**: T21, T22, T23, T24
+- **Depends on**: T21, T22, T23, T24, T26, T27
 - **Files**: `README.md`, `CLAUDE.md`, `CHANGELOG.md`, `src/types.ts`, `package.json`, `package-lock.json`, `test/clients/apple-mail/eml/`, `test/consumers/node/templates.test.mjs`, `spec/decisions/T25.md`
 - **Agent**: `fast-implementer` (sonnet, effort low: mechanical docs, version bump and release notes)
 - **Priority**: medium

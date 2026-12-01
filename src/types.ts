@@ -1,4 +1,4 @@
-export const VERSION = "0.1.2";
+export const VERSION = "0.2.0";
 
 export type Lang = "fr" | "en";
 
@@ -194,6 +194,39 @@ export interface RenderedMail {
   readonly subject: string;
   readonly html: string;
   readonly text: string;
+}
+
+/** A value a template's consumer passes to `renderTemplate` (section 4.5). */
+export interface TemplateVariable {
+  /** `^[a-zA-Z][a-zA-Z0-9]{0,39}$`, unique in its template. */
+  readonly name: string;
+  readonly description?: string;
+  /** At most 2,000 characters; `example.com` addresses and fictitious tokens only. */
+  readonly sample: string;
+}
+
+/**
+ * A `Block` whose string fields may hold `{{name}}` placeholders, plus `when`: the block is
+ * left out when that variable's value is the empty string (F9.4).
+ */
+export type TemplateBlock = Block & { readonly when?: string };
+
+/** A mail stored as `templates/<project>/<id>.json`, keys in this order (section 4.5). */
+export interface Template {
+  /** `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, 2 to 60 characters, equals the file name. */
+  readonly id: string;
+  /** The same pattern, 2 to 40 characters, equals the folder name. */
+  readonly project: string;
+  readonly name: string;
+  readonly description?: string;
+  /** Checked against the `id` of the `Theme` passed to `renderTemplate` (F9.5). */
+  readonly theme: BuiltInThemeId;
+  readonly lang: Lang;
+  readonly variables: readonly TemplateVariable[];
+  readonly subject: string;
+  readonly preheader?: string;
+  readonly footerReason?: string;
+  readonly blocks: readonly TemplateBlock[];
 }
 
 export type SampleName = "magic-link" | "code" | "notice";

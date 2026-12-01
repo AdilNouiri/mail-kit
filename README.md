@@ -11,7 +11,7 @@ Each release is a Git tag with the compiled `dist/` committed, so npm installs i
 GitHub with no build step and no install script:
 
 ```sh
-npm install github:AdilNouiri/mail-kit#v0.1.2
+npm install github:AdilNouiri/mail-kit#v0.2.0
 ```
 
 The package ships ES modules with types. Its exports:
@@ -21,6 +21,8 @@ The package ships ES modules with types. Its exports:
 | `mail-kit` | `renderMail`, `defineTheme`, `renderText`, the types, `VERSION` |
 | `mail-kit/themes/majordome`, `mail-kit/themes/dream-studio` | the built-in themes |
 | `mail-kit/samples` | sample mails (`magic-link`, `code`, `notice`) in `fr` and `en` |
+| `mail-kit` (also) | `renderTemplate` and the `Template` types |
+| `mail-kit/templates/<project>` | a project's templates (`example`, `majordome`) |
 
 ## Example: Majordome's magic link
 
@@ -43,6 +45,35 @@ const { subject, html, text } = renderMail(majordome, {
 `renderMail` is synchronous and pure. Every text is escaped; only `https:` and `mailto:`
 URLs are accepted, plus loopback `http:` in content blocks. Pass `subject`, `html` and `text` to your sender. Every mail carries a
 `<!-- mail-kit <version> -->` comment that tells which version built it.
+
+## Templates: `renderTemplate`
+
+A template is a mail kept as data in `templates/<project>/<id>.json` (subject, blocks,
+`{{variable}}` placeholders with a sample each); `npm run build-templates` compiles them
+into `src/templates/<project>.ts`. `renderTemplate(theme, template, values)` fills the
+values and renders the mail, so a consumer holds no mail text. Majordome's magic link:
+
+```ts
+import { renderTemplate } from "mail-kit";
+import { majordome } from "mail-kit/themes/majordome";
+import { magicLink } from "mail-kit/templates/majordome";
+
+const { subject, html, text } = renderTemplate(majordome, magicLink, {
+  url: "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234",
+});
+```
+
+## Studio
+
+```sh
+npm run studio
+```
+
+A local editor on `127.0.0.1` (Node 22.18 or later): it lists the templates of every
+project it finds, previews and edits them, and ships a change as a branch and a pull
+request. It writes only `templates/` and `src/templates/`. `MAIL_KIT_STUDIO_ROOTS` is a
+`:`-separated list of folders to scan for consumer projects (default `$HOME/projects`).
+`npm run build-templates -- --verify` checks that the generated modules match the JSON.
 
 ## Themes
 

@@ -1,0 +1,43 @@
+{
+  "id": "booking-cancelled-client",
+  "project": "majordome",
+  "name": "Booking cancelled (client)",
+  "description": "Sent to the client when a booking is cancelled, by either side (F7.4); not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Atelier Léa" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    {
+      "name": "refundAmount",
+      "description": "The deposit, « 15 € », when Stripe refunds it (refund pending or refunded); empty otherwise, which leaves out the refund line.",
+      "sample": "15 €"
+    },
+    {
+      "name": "keptAmount",
+      "description": "The deposit, « 15 € », when the salon keeps it; empty otherwise, which leaves out the « conservé » line.",
+      "sample": ""
+    }
+  ],
+  "subject": "Rendez-vous annulé",
+  "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Votre rendez-vous est annulé" },
+    {
+      "type": "paragraph",
+      "content": "Bonjour {{clientFirstName}}, votre rendez-vous chez {{salonName}} ({{serviceName}}, {{when}}) est annulé."
+    },
+    {
+      "type": "paragraph",
+      "content": "Votre acompte de {{refundAmount}} vous est remboursé : comptez 5 à 10 jours ouvrés.",
+      "when": "refundAmount"
+    },
+    { "type": "paragraph", "content": "Votre acompte est conservé.", "when": "keptAmount" }
+  ]
+}

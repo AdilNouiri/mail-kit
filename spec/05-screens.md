@@ -80,7 +80,11 @@ commands in `images/src/studio/README.md`.
 
 A project is a card with its rows: the name, the id muted under it, badges for the theme,
 the language, "changed", and the usage on the right ("used by majordome" or "not used
-yet"). On a wide screen, the code mails ("In code", a muted card per project, marked
+yet"). The card header shows the template count, then "no consumer found" when no
+scanned repository uses the project; the mockup's "mail-kit 0.1.2" (the consumer's tag)
+is not shown, since the list data does not carry it (T22 D2). Code-mail files and the
+senders' paths are relative to their repository or scan root, never absolute. On a wide
+screen, the code mails ("In code", a muted card per project, marked
 "not editable here") and "Sends mail without mail-kit" sit in a right column; on a phone
 they follow the projects, with "not editable here" in the card header. The top bar holds
 "Rescan" and "New template"; on a phone, "Rescan" is an icon button and a bottom tab bar
@@ -106,12 +110,15 @@ button above the bottom tab bar, and "Ship" sits in the header's "…" menu.
 ![Studio creator at 390 × 844](images/05-studio-new-phone.png)
 
 One form: project (a select with "New project…"), id, name, theme, language, start
-(blank, a sample mail, or a copy of a template). "Create" opens the editor.
+(blank, a sample mail, or a copy of a template). The defaults are the first project other
+than `example`, the theme of the same name (else the first one), and a copy of that
+project's first template. "Create" opens the editor.
 
 ### States the studio images do not show
 
 - An error: the block card with a red border and the message under its field, the
-  checks panel listing it, "Save" disabled.
+  checks panel listing it, "Save" disabled. An error a variable's sample causes is also
+  shown under that sample's field.
 - A 409 on save: an alert "This template changed on disk" with "Reload".
 - Ship: a sheet listing the files, "Open pull request", then the pull request's URL, or
   the failing step and its output.
