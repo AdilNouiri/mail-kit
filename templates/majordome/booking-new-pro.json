@@ -1,0 +1,40 @@
+{
+  "id": "booking-new-pro",
+  "project": "majordome",
+  "name": "New booking (pro)",
+  "description": "Sent to the pro when a client books online (F7.2).",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    {
+      "name": "clientName",
+      "description": "The client's first name, then the initial of the last name when known: « Léa D. ».",
+      "sample": "Léa D."
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    {
+      "name": "depositLine",
+      "description": "The deposit's state: « Sans acompte », « Acompte de 15 € payé », « Acompte de 15 € en attente », « Acompte conservé », « Acompte remboursé », « Acompte de 15 € en cours de remboursement ».",
+      "sample": "Acompte de 15 € payé"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "Nouveau rendez-vous : {{clientName}}, {{when}}",
+  "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Nouveau rendez-vous" },
+    { "type": "paragraph", "content": "{{clientName}} a réservé en ligne, {{when}}." },
+    { "type": "paragraph", "content": [{ "bold": "{{serviceName}}" }] },
+    { "type": "paragraph", "content": "{{depositLine}}" },
+    { "type": "button", "label": "Voir le rendez-vous", "url": "{{detailUrl}}" }
+  ]
+}

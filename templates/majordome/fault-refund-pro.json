@@ -1,0 +1,34 @@
+{
+  "id": "fault-refund-pro",
+  "project": "majordome",
+  "name": "Deposit refunded, slot not kept (pro)",
+  "description": "Sent to the pro when a client's deposit payment arrived too late and is refunded (F13).",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    { "name": "deposit", "description": "The deposit: « 15 € », « 12,50 € ».", "sample": "15 €" },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "Acompte remboursé à {{clientFirstName}}",
+  "footerReason": "Vous recevez cet e-mail parce que vos rendez-vous passent par votre agenda Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Acompte remboursé" },
+    {
+      "type": "paragraph",
+      "content": "Le paiement de {{clientFirstName}} est arrivé trop tard : le créneau du {{when}} ({{serviceName}}) n'a pas été gardé."
+    },
+    { "type": "paragraph", "content": "Son acompte de {{deposit}} lui est remboursé." },
+    { "type": "button", "label": "Voir le rendez-vous", "url": "{{detailUrl}}" }
+  ]
+}

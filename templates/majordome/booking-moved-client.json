@@ -1,0 +1,57 @@
+{
+  "id": "booking-moved-client",
+  "project": "majordome",
+  "name": "Booking moved (client)",
+  "description": "Sent to the client when a booking moves to another time (F7.3); not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Atelier Léa" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Pose gel" },
+    {
+      "name": "previousWhen",
+      "description": "The start before the move, Paris time; empty when unknown, which leaves out the « Avant » line.",
+      "sample": "mardi 1er décembre à 9 h 30"
+    },
+    {
+      "name": "when",
+      "description": "The new start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    {
+      "name": "address",
+      "description": "The salon's address; empty when it has none, which leaves out the address line.",
+      "sample": "12 rue des Lilas, 75011 Paris"
+    },
+    {
+      "name": "manageUrl",
+      "description": "The client's link to manage the booking; empty when there is none, which leaves out both buttons.",
+      "sample": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Rendez-vous déplacé",
+  "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Votre rendez-vous est déplacé" },
+    {
+      "type": "paragraph",
+      "content": "Bonjour {{clientFirstName}}, votre rendez-vous chez {{salonName}} ({{serviceName}}) a changé d'horaire."
+    },
+    { "type": "paragraph", "content": "Avant : {{previousWhen}}", "when": "previousWhen" },
+    { "type": "paragraph", "content": [{ "bold": "Désormais : {{when}}" }] },
+    { "type": "paragraph", "content": "Adresse : {{address}}", "when": "address" },
+    {
+      "type": "button",
+      "label": "Gérer mon rendez-vous",
+      "url": "{{manageUrl}}",
+      "when": "manageUrl"
+    },
+    {
+      "type": "button",
+      "label": "Ajouter à mon calendrier",
+      "url": "{{manageUrl}}.ics",
+      "when": "manageUrl"
+    }
+  ]
+}

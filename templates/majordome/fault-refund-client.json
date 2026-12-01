@@ -1,0 +1,31 @@
+{
+  "id": "fault-refund-client",
+  "project": "majordome",
+  "name": "Slot not kept (client)",
+  "description": "Sent to the client when the deposit payment arrived too late and is refunded (F13); not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "fr",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Léa" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: « jeudi 3 décembre à 14 h 00 ».",
+      "sample": "jeudi 3 décembre à 14 h 00"
+    },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Atelier Léa" },
+    { "name": "deposit", "description": "The deposit: « 15 € », « 12,50 € ».", "sample": "15 €" }
+  ],
+  "subject": "Créneau non gardé, acompte remboursé",
+  "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Votre créneau n'a pas été gardé" },
+    {
+      "type": "paragraph",
+      "content": "Bonjour {{clientFirstName}}, votre paiement est arrivé trop tard : le créneau du {{when}} chez {{salonName}} n'a pas été gardé."
+    },
+    {
+      "type": "paragraph",
+      "content": "Votre acompte de {{deposit}} vous est remboursé : comptez 5 à 10 jours ouvrés."
+    }
+  ]
+}

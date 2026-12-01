@@ -1,0 +1,154 @@
+{
+  "template": "booking-cancelled-client",
+  "cases": [
+    {
+      "branch": "cancelled by the client, refund pending",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "client", "deposit_status": "refund_pending" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "15 €",
+        "keptAmount": ""
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous annulé",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est annulé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa (Pose gel, jeudi 3 décembre à 14 h 00) est annulé."
+          },
+          {
+            "type": "paragraph",
+            "content": "Votre acompte de 15 € vous est remboursé : comptez 5 à 10 jours ouvrés."
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    },
+    {
+      "branch": "cancelled by the client, deposit kept",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "client", "deposit_status": "kept" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "",
+        "keptAmount": "15 €"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous annulé",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est annulé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa (Pose gel, jeudi 3 décembre à 14 h 00) est annulé."
+          },
+          { "type": "paragraph", "content": "Votre acompte est conservé." }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    },
+    {
+      "branch": "cancelled by the client, refund failed",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "client", "deposit_status": "refund_failed" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "",
+        "keptAmount": ""
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous annulé",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est annulé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa (Pose gel, jeudi 3 décembre à 14 h 00) est annulé."
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    },
+    {
+      "branch": "cancelled by the pro, deposit refunded",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "pro", "deposit_status": "refunded" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "15 €",
+        "keptAmount": ""
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous annulé",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est annulé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa (Pose gel, jeudi 3 décembre à 14 h 00) est annulé."
+          },
+          {
+            "type": "paragraph",
+            "content": "Votre acompte de 15 € vous est remboursé : comptez 5 à 10 jours ouvrés."
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    },
+    {
+      "branch": "cancelled by the pro, no deposit",
+      "inputs": {
+        "mail": "cancelled",
+        "booking": { "cancelled_by": "pro", "deposit_cents": 0, "deposit_status": "none" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "salonName": "Atelier Léa",
+        "serviceName": "Pose gel",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "refundAmount": "",
+        "keptAmount": ""
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Rendez-vous annulé",
+        "blocks": [
+          { "type": "heading", "text": "Votre rendez-vous est annulé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre rendez-vous chez Atelier Léa (Pose gel, jeudi 3 décembre à 14 h 00) est annulé."
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "template": "fault-refund-client",
+  "cases": [
+    {
+      "branch": "payment too late, both mails",
+      "inputs": {
+        "mail": "faultRefund",
+        "booking": { "deposit_status": "refund_pending" },
+        "context": {}
+      },
+      "values": {
+        "clientFirstName": "Léa",
+        "when": "jeudi 3 décembre à 14 h 00",
+        "salonName": "Atelier Léa",
+        "deposit": "15 €"
+      },
+      "themeInput": "app-https",
+      "content": {
+        "subject": "Créneau non gardé, acompte remboursé",
+        "blocks": [
+          { "type": "heading", "text": "Votre créneau n'a pas été gardé" },
+          {
+            "type": "paragraph",
+            "content": "Bonjour Léa, votre paiement est arrivé trop tard : le créneau du jeudi 3 décembre à 14 h 00 chez Atelier Léa n'a pas été gardé."
+          },
+          {
+            "type": "paragraph",
+            "content": "Votre acompte de 15 € vous est remboursé : comptez 5 à 10 jours ouvrés."
+          }
+        ],
+        "footerReason": "Vous recevez cet e-mail parce qu'un rendez-vous a été réservé avec cette adresse sur Majordome."
+      }
+    }
+  ]
+}
