@@ -18,6 +18,10 @@ export interface TemplateCheckResult {
 
 const reservedWords = new Set([
   "arguments",
+  "undefined",
+  "NaN",
+  "Infinity",
+  "globalThis",
   "await",
   "break",
   "case",

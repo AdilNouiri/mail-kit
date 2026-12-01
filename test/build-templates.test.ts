@@ -153,6 +153,14 @@ describe("F9.8 invalid file refused at build", () => {
     expect(errors.map((error) => error.field)).toEqual(["theme"]);
   });
 
+  it.each(["undefined", "global-this", "eval", "arguments"])(
+    "the constant of %s would shadow a global and is reserved",
+    (id) => {
+      const result = checkTemplate(template(id), `templates/acme/${id}.json`);
+      expect(result.errors.map((error) => error.field)).toEqual(["id"]);
+    },
+  );
+
   it("a reserved constant: templates, and a JavaScript word", async () => {
     await put("acme", "templates", template("templates"));
     await put("acme", "delete", template("delete"));
