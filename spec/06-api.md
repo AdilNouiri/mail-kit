@@ -64,7 +64,7 @@ kept, `branch` (decision log T17, D5).
 | `GET /api/templates` | — | `{ projects: [{ id, templates: [{ id, name, theme, lang, variables, changed, usedBy }] }], codeMails, otherSenders, roots, warnings, scannedAt }`: `variables` is the count of declared variables, `usedBy` the consumer folder names, `codeMails` a flat list of `{ repository, file, line, subject }` (`subject` may be null), `warnings` the unreadable repositories and the 5,000-file cap, `scannedAt` null before the first scan |
 | `POST /api/scan` | `{}` | The same shape, after a new usage scan (F10.4) |
 | `GET /api/templates/<project>/<id>` | — | `{ template, hash }` (`hash`: SHA-256 of the file's bytes) |
-| `POST /api/render` | `{ template, values? }` (`values` default to the samples) | `{ subject, html, text, bytes, contrast: [{ pair, ratio }], errors: [{ blockIndex?, field, message }] }`; never 4xx for a content error, it is in `errors` |
+| `POST /api/render` | `{ template, values? }` (`values` default to the samples) | `{ subject, html, text, bytes, contrast: [{ pair, ratio }], errors: [{ blockIndex?, field, message }], viewer: { light, dark } | null }`: `viewer` holds the light and dark viewer documents, null when nothing rendered (decision log T23, D2); never 4xx for a content error, it is in `errors` |
 | `PUT /api/templates/<project>/<id>` | `{ template, hash? }` (`hash` absent for a new file) | 200 `{ hash }`; 409 when `hash` differs from the file on disk or a new id exists; 422 with `errors` when invalid (F9.8) |
 | `DELETE /api/templates/<project>/<id>` | `{ hash, confirm: "<id>" }` | 204; 409 when used by a project (F11.7) or the hash differs |
 | `GET /api/ship` | — | `{ files: string[] }`: the changed template files and modules |
