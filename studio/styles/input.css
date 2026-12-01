@@ -1,0 +1,6 @@
+@import "tailwindcss" source(none);
+@import "basecoat-css";
+@import "./theme.css";
+@source "../views";
+@source "../routes";
+@source "../public/app.js";

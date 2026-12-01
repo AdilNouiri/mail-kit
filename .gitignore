@@ -3,3 +3,4 @@ preview/
 dist/
 .claude/
 *.tgz
+studio/public/studio.css

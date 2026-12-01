@@ -1,0 +1,109 @@
+/*
+  The shared theme of every tool's pages: shadcn/ui's variables, which Basecoat uses too.
+  Copy this file unchanged into the project and import it after Tailwind CSS and the
+  component library (rules/code/frontend.md). Change a colour here, then copy the file again.
+*/
+
+/*
+  Dark mode follows the system setting. The class `dark` on <html> still forces it, and
+  the class `light` turns it off.
+*/
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
+/* A neutral base, one calm teal accent, amber for estimates and warnings. */
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.985 0.002 197);
+  --foreground: oklch(0.17 0.01 200);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0.01 200);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.17 0.01 200);
+  --primary: oklch(0.48 0.085 190);
+  --primary-foreground: oklch(0.985 0.01 190);
+  --secondary: oklch(0.96 0.006 197);
+  --secondary-foreground: oklch(0.22 0.01 200);
+  --muted: oklch(0.96 0.006 197);
+  --muted-foreground: oklch(0.5 0.012 200);
+  --accent: oklch(0.95 0.02 190);
+  --accent-foreground: oklch(0.3 0.06 190);
+  --destructive: oklch(0.55 0.2 27);
+  --warning: oklch(0.55 0.13 60);
+  --border: oklch(0.915 0.006 197);
+  --input: oklch(0.88 0.008 197);
+  --ring: oklch(0.6 0.08 190);
+  --chart-1: oklch(0.55 0.09 190);
+  --chart-2: oklch(0.7 0.14 70);
+  --chart-3: oklch(0.58 0.13 250);
+  --chart-4: oklch(0.58 0.15 300);
+  --chart-5: oklch(0.62 0.16 15);
+  --sidebar: oklch(0.97 0.004 197);
+  --sidebar-foreground: oklch(0.17 0.01 200);
+  --sidebar-primary: oklch(0.48 0.085 190);
+  --sidebar-primary-foreground: oklch(0.985 0.01 190);
+  --sidebar-accent: oklch(0.95 0.02 190);
+  --sidebar-accent-foreground: oklch(0.3 0.06 190);
+  --sidebar-border: oklch(0.915 0.006 197);
+  --sidebar-ring: oklch(0.6 0.08 190);
+
+  @variant dark {
+    --background: oklch(0.16 0.006 200);
+    --foreground: oklch(0.97 0.004 197);
+    --card: oklch(0.205 0.008 200);
+    --card-foreground: oklch(0.97 0.004 197);
+    --popover: oklch(0.23 0.008 200);
+    --popover-foreground: oklch(0.97 0.004 197);
+    --primary: oklch(0.78 0.1 188);
+    --primary-foreground: oklch(0.2 0.03 195);
+    --secondary: oklch(0.27 0.008 200);
+    --secondary-foreground: oklch(0.97 0.004 197);
+    --muted: oklch(0.27 0.008 200);
+    --muted-foreground: oklch(0.72 0.01 200);
+    --accent: oklch(0.3 0.03 190);
+    --accent-foreground: oklch(0.92 0.03 190);
+    --destructive: oklch(0.7 0.18 24);
+    --warning: oklch(0.8 0.13 75);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 16%);
+    --ring: oklch(0.6 0.08 190);
+    --chart-1: oklch(0.75 0.1 188);
+    --chart-2: oklch(0.8 0.13 75);
+    --chart-3: oklch(0.72 0.12 250);
+    --chart-4: oklch(0.72 0.13 300);
+    --chart-5: oklch(0.74 0.14 15);
+    --sidebar: oklch(0.19 0.007 200);
+    --sidebar-foreground: oklch(0.97 0.004 197);
+    --sidebar-primary: oklch(0.78 0.1 188);
+    --sidebar-primary-foreground: oklch(0.2 0.03 195);
+    --sidebar-accent: oklch(0.3 0.03 190);
+    --sidebar-accent-foreground: oklch(0.92 0.03 190);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.6 0.08 190);
+    color-scheme: dark;
+  }
+}
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --color-warning: var(--warning);
+}
+
+/* Basecoat writes these two switch rules with `html.dark`; they follow the system here too. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .field > input[type="checkbox"][role="switch"]:not(:checked)::before {
+    background-color: var(--foreground);
+  }
+  :root:not(.light) .field > input[type="checkbox"][role="switch"]:checked::before {
+    background-color: var(--primary-foreground);
+  }
+}
