@@ -1,4 +1,14 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -88,6 +98,49 @@ describe("F9.6 files compile to modules", () => {
     await put("other", "second", template("second", "other"));
     const result = await buildTemplates({ root, verify: false, project: "other" });
     expect(result.modules.map((module) => module.project)).toEqual(["other"]);
+  });
+
+  it("replaces a module through a temporary file and a rename", async () => {
+    await put("acme", "first", template("first"));
+    await buildTemplates({ root, verify: false });
+    const before = await stat(modulePath("acme"));
+    await put("acme", "first", template("first", "acme", { subject: "Changed" }));
+    const result = await buildTemplates({ root, verify: false });
+    expect(result.modules[0]?.status).toBe("written");
+    expect((await stat(modulePath("acme"))).ino).not.toBe(before.ino);
+    expect(await readFile(modulePath("acme"), "utf8")).toContain('"subject": "Changed"');
+    expect(await readdir(join(root, "src", "templates"))).toEqual(["acme.ts"]);
+  });
+
+  it("refuses a symbolic link at src/templates/<project>.ts and writes nothing", async () => {
+    const outside = join(root, "outside.ts");
+    await writeFile(outside, "// outside\n");
+    await mkdir(join(root, "src", "templates"), { recursive: true });
+    await symlink(outside, modulePath("acme"));
+    await put("acme", "first", template("first"));
+    for (const verify of [false, true]) {
+      const result = await buildTemplates({ root, verify });
+      expect(result.modules).toEqual([]);
+      expect(result.errors).toEqual([
+        { path: "src/templates/acme.ts", field: "", message: expect.stringContaining("link") },
+      ]);
+    }
+    expect(await readFile(outside, "utf8")).toBe("// outside\n");
+    expect((await lstat(modulePath("acme"))).isSymbolicLink()).toBe(true);
+  });
+
+  it("refuses a symbolic link at src/templates and writes nothing", async () => {
+    const outside = join(root, "outside");
+    await mkdir(outside);
+    await mkdir(join(root, "src"));
+    await symlink(outside, join(root, "src", "templates"));
+    await put("acme", "first", template("first"));
+    const result = await buildTemplates({ root, verify: false });
+    expect(result.modules).toEqual([]);
+    expect(result.errors).toEqual([
+      { path: "src/templates", field: "", message: expect.stringContaining("link") },
+    ]);
+    expect(await readdir(outside)).toEqual([]);
   });
 
   it("main exits 2 on a bad option", async () => {

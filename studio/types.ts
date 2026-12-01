@@ -125,7 +125,10 @@ export interface StudioContext {
   /** The environment given to every child process. */
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly port: number;
-  /** `http://127.0.0.1:<port>`: the only `Origin` a write may carry. */
+  /**
+   * `http://127.0.0.1:<port>`, the address the studio prints. A write needs `Origin` equal
+   * to `http://` + its own validated `Host` (`127.0.0.1:<port>` or `localhost:<port>`).
+   */
   readonly origin: string;
 }
 

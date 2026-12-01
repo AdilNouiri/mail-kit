@@ -124,9 +124,27 @@ function match(
   return allowed ? { allowed: true } : null;
 }
 
+/**
+ * How long a 413 waits between its last byte and the close. A client still sending gets a
+ * reset once the socket closes, which can drop the answer it has not read yet (Go's
+ * net/http waits 500 ms too, its `rstAvoidanceDelay`).
+ */
+const CLOSE_DELAY_MS = 500;
+
 function send(response: ServerResponse, answer: StudioResponse): void {
-  response.writeHead(answer.status, { ...defaultHeaders, ...answer.headers });
-  response.end(answer.body);
+  const headers: Record<string, string> = { ...defaultHeaders, ...answer.headers };
+  if (answer.status !== 413) {
+    response.writeHead(answer.status, headers);
+    response.end(answer.body);
+    return;
+  }
+  // A kept-alive connection makes Node read and discard the rest of the refused body.
+  const body = answer.body ?? "";
+  headers.Connection = "close";
+  headers["Content-Length"] = String(Buffer.byteLength(body));
+  response.writeHead(answer.status, headers);
+  response.write(body);
+  setTimeout(() => response.end(), CLOSE_DELAY_MS).unref();
 }
 
 function errorResponse(error: StudioError): StudioResponse {

@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { rm } from "node:fs/promises";
-import { createServer, type Server } from "node:net";
+import { connect, createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildTemplates } from "../../scripts/build-templates.ts";
@@ -177,19 +177,122 @@ describe("route registry", () => {
   });
 });
 
+describe("413 closes the connection", () => {
+  const echo = (method: string): Route => ({
+    method,
+    path: "/echo",
+    handle: async (request) => jsonResponse(200, { body: await request.json() }),
+  });
+
+  /** Writes `data` on a raw socket; resolves with what came back once the server closes, or after 2 s. */
+  function exchange(port: number, data: string): Promise<{ text: string; closed: boolean }> {
+    return new Promise((resolveExchange) => {
+      const socket = connect(port, "127.0.0.1");
+      let text = "";
+      const timer = setTimeout(() => {
+        socket.destroy();
+        resolveExchange({ text, closed: false });
+      }, 2000);
+      socket.on("data", (chunk: Buffer) => {
+        text += chunk.toString("latin1");
+      });
+      socket.on("error", () => {});
+      socket.on("close", () => {
+        clearTimeout(timer);
+        resolveExchange({ text, closed: true });
+      });
+      socket.write(data);
+    });
+  }
+
+  function head(port: number, framing: string): string {
+    return [
+      "PUT /echo HTTP/1.1",
+      `Host: 127.0.0.1:${port}`,
+      `Origin: http://127.0.0.1:${port}`,
+      "Content-Type: application/json",
+      framing,
+      "",
+      "",
+    ].join("\r\n");
+  }
+
+  it("F10.1 a declared body over the limit: 413, Connection: close, the rest never read", async () => {
+    const studio = await startStudio({
+      port: 0,
+      scanRoots: [missingScanRoot],
+      routes: registry([[echo("PUT")]]),
+    });
+    try {
+      const { port } = studio.ctx;
+      const result = await exchange(
+        port,
+        `${head(port, "Content-Length: 600000")}"${"x".repeat(1024)}`,
+      );
+      expect(result.text).toMatch(/^HTTP\/1\.1 413 /);
+      expect(result.text.toLowerCase()).toContain("\r\nconnection: close\r\n");
+      expect(result.closed).toBe(true);
+    } finally {
+      await studio.close();
+    }
+  });
+
+  it("F10.1 a chunked body past the limit: 413 and Connection: close", async () => {
+    const studio = await startStudio({
+      port: 0,
+      scanRoots: [missingScanRoot],
+      routes: registry([[echo("PUT")]]),
+    });
+    try {
+      const { port } = studio.ctx;
+      const chunk = `"${"x".repeat(513 * 1024)}`;
+      const data = `${head(port, "Transfer-Encoding: chunked")}${chunk.length.toString(16)}\r\n${chunk}\r\n`;
+      const result = await exchange(port, data);
+      expect(result.text).toMatch(/^HTTP\/1\.1 413 /);
+      expect(result.text.toLowerCase()).toContain("\r\nconnection: close\r\n");
+      expect(result.closed).toBe(true);
+    } finally {
+      await studio.close();
+    }
+  });
+
+  it("keeps the connection open after any other answer", async () => {
+    const studio = await startStudio({
+      port: 0,
+      scanRoots: [missingScanRoot],
+      routes: registry([[echo("PUT")]]),
+    });
+    try {
+      const { port } = studio.ctx;
+      const response = await send(port, { method: "PUT", path: "/echo", body: { a: 1 } });
+      expect(response.status).toBe(200);
+      expect(response.headers.connection).toBe("keep-alive");
+    } finally {
+      await studio.close();
+    }
+  });
+});
+
 describe("port", () => {
   it("takes the next free port when the first is in use, and fails past the range", async () => {
-    const taken = await occupy();
+    // The OS may hand out 65535, which has no port above it: start one below a port known free.
+    const free = await occupy();
+    const first = free.port - 1;
+    const taken = await occupy(first).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "EADDRINUSE") return null;
+      throw error;
+    });
+    await release(free.server);
     try {
-      const studio = await startStudio({ port: taken.port, scanRoots: [missingScanRoot] });
-      expect(studio.ctx.port).toBeGreaterThan(taken.port);
-      expect(studio.ctx.port).toBeLessThanOrEqual(taken.port + 20);
+      const studio = await startStudio({ port: first, scanRoots: [missingScanRoot] });
+      expect(studio.ctx.port).toBeGreaterThan(first);
+      expect(studio.ctx.port).toBeLessThanOrEqual(first + 20);
       await studio.close();
       await expect(
-        startStudio({ port: taken.port, portRange: 0, scanRoots: [missingScanRoot] }),
+        startStudio({ port: first, portRange: 0, scanRoots: [missingScanRoot] }),
       ).rejects.toThrow(NoFreePortError);
     } finally {
-      await release(taken.server);
+      if (taken) await release(taken.server);
     }
   });
 });
@@ -305,6 +408,30 @@ describe("test helpers", () => {
       expect(await gh.calls()).toEqual([["pr", "create", "--draft"]]);
     } finally {
       await repository.cleanup();
+    }
+  });
+
+  it("send() gives a DELETE body its Content-Length, so the server reads it", async () => {
+    const remove: Route = {
+      method: "DELETE",
+      path: "/echo",
+      handle: async (request) => jsonResponse(200, { body: await request.json() }),
+    };
+    const studio = await startStudio({
+      port: 0,
+      scanRoots: [missingScanRoot],
+      routes: registry([[remove]]),
+    });
+    try {
+      const response = await send(studio.ctx.port, {
+        method: "DELETE",
+        path: "/echo",
+        body: { a: 1 },
+      });
+      expect(response.status).toBe(200);
+      expect(response.json()).toEqual({ body: { a: 1 } });
+    } finally {
+      await studio.close();
     }
   });
 });

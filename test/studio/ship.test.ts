@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { promisify } from "node:util";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { routes } from "../../studio/routes/ship.ts";
 import { branchName, commitTitle, RELEASE_NOTICE, ShipError, ship } from "../../studio/ship.ts";
 import {
@@ -31,37 +31,6 @@ import {
   testEnv,
   testNow,
 } from "./helpers.ts";
-
-// T20's `changedFiles` is still T17's stub on this branch: fall back to the same listing
-// (`git status` of the two folders) only while the real one says it is not implemented.
-vi.mock("../../studio/store.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../studio/store.ts")>();
-  const { execFile: exec } = await import("node:child_process");
-  const { promisify: toPromise } = await import("node:util");
-  const run = toPromise(exec);
-  return {
-    ...actual,
-    changedFiles: async (ctx: Parameters<typeof actual.changedFiles>[0]) => {
-      try {
-        return await actual.changedFiles(ctx);
-      } catch (error) {
-        if (!(error instanceof Error && error.message.includes("not implemented yet (T20)"))) {
-          throw error;
-        }
-        const args = ["status", "--porcelain=v1", "-z", "--untracked-files=all"];
-        const { stdout } = await run(ctx.git, [...args, "--", "templates", "src/templates"], {
-          cwd: ctx.root,
-          env: ctx.env,
-        });
-        return stdout
-          .split("\0")
-          .filter((entry) => entry !== "")
-          .map((entry) => entry.slice(3))
-          .sort();
-      }
-    },
-  };
-});
 
 const run = promisify(execFile);
 
