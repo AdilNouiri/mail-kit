@@ -3,7 +3,11 @@
 T0 runs first and alone. Two tasks with no dependency between them never modify the same
 file.
 
-Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16.
+Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T25.
+
+M3 (the studio) starts at T17, which plays T0's role for it: it freezes the new types,
+the studio server's route registry and the test helpers, so that T18 to T24 never share a
+file.
 
 | Task | Wave |
 | --- | --- |
@@ -24,6 +28,16 @@ Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11;
 | T14 | 10 |
 | T15 | 11 |
 | T16 | 12 |
+| T17 | 13 |
+| T17b | 14 |
+| T18 | 14 |
+| T19 | 14 |
+| T20 | 15 |
+| T21 | 15 |
+| T22 | 16 |
+| T23 | 16 |
+| T24 | 16 |
+| T25 | 17 |
 
 ### T0 — Skeleton, tooling and frozen interfaces
 
@@ -424,3 +438,267 @@ point; the review file is quoted where a task needs its measurements.
 - **Criterion**: `VERSION`, `package.json` and `package-lock.json` say `0.1.2`;
   `CHANGELOG.md` has `## 0.1.2` with every client marked and no local address; the
   release tests (F6.6, run by the check) pass; `heavy npm run check` green.
+
+### T17 — Studio skeleton and frozen interfaces (M3)
+
+- **Depends on**: T9, T16
+- **Files**: `src/types.ts`, `src/index.ts`, `src/render-template.ts` (stub, T18), `src/templates/.gitkeep`, `templates/.gitkeep`, `scripts/build-templates.ts` (typed stub, T18), `scripts/template-check.ts` (typed stub, T18), `package.json`, `package-lock.json`, `tsconfig.json`, `biome.json`, `.gitignore`, `.github/workflows/check.yml`, `studio/types.ts`, `studio/server.ts`, `studio/guard.ts` (typed stub, T17b), `studio/routes/index.ts`, `studio/routes/templates.ts`, `studio/routes/render.ts`, `studio/routes/ship.ts`, `studio/routes/list.ts`, `studio/routes/editor.ts` (each a stub exporting `routes: Route[] = []`), `studio/scan.ts`, `studio/store.ts`, `studio/ship.ts` (typed stubs), `studio/views/layout.ts`, `studio/styles/input.css`, `studio/styles/theme.css`, `studio/public/app.js` (stub, T23), `test/studio/helpers.ts`, `test/studio/global-setup.ts`, `test/studio/server.test.ts`, `spec/decisions/T17.md`
+- **Agent**: `architect` (opus, effort medium: freezes the types, the studio interfaces and the route registry every M3 task uses)
+- **Priority**: high
+- **Estimate**: L
+- **Covers**: —
+- **Content**: `src/types.ts` gains `Template`, `TemplateBlock`, `TemplateVariable` of
+  section 4.5 (only additions); `src/index.ts` exports `renderTemplate` from
+  `./render-template` (a stub that throws "not implemented"). Typed stubs that throw,
+  with their final signatures, every root-dependent function taking the root as an
+  argument (tests run on temporary repositories): `checkTemplate(json, path)`,
+  `buildTemplates({ root, project?, verify })`, `scan(roots, ctx)`, the store API
+  (list, read with hash, write, delete, changed files) and `ship(files, ctx)`.
+  `studio/types.ts` freezes `Route`, `StudioContext` (registry root, scan roots, the
+  last scan, a clock, the `git` and `gh` paths, env), `ScanResult` (imported names per
+  consumer module, code mails, other senders, roots not found), the store types and
+  the data shape of `GET /api/templates`. `package.json`: the export `./templates/*`
+  (`dist/templates/*.js` and `.d.ts`), the scripts `studio` (`node studio/server.ts`,
+  refusing Node under 22.18 with a clear message), `prestudio` and `build:studio-css`
+  (the Tailwind CLI on `studio/styles/input.css` into the git-ignored
+  `studio/public/studio.css`), `build-templates`, and `check` gains
+  `node scripts/build-templates.ts --verify` and the studio tests; dev dependencies
+  `basecoat-css` 1.3.0, `tailwindcss` and `@tailwindcss/cli` 4.3.5 (pinned, re-read from
+  npm and recorded). `tsconfig.json` includes `studio/`; `biome.json` keeps the Worker
+  rules for `src/` only, excludes `templates/`, `studio/public/studio.css` and
+  `studio/styles/theme.css`, and turns the formatter off (linter kept) for
+  `src/templates/**`, whose format `build-templates` owns. `.github/workflows/check.yml`
+  excludes `test/**/*.browser.test.ts` from its `vitest run` (decision 12).
+  `studio/server.ts`: `node:http` on `127.0.0.1`, port `4870` or the next free up to
+  `+20`, `--port`, calls `guard(req, ctx)` from `studio/guard.ts` before any route,
+  serves `/studio.css` and `/app.js` at fixed paths only (no directory listing), the
+  error shape of 06-api 6.3, and the route registry (`studio/routes/index.ts`) importing
+  one module per route group, so T19 to T24 each fill their own file.
+  `studio/views/layout.ts`: `layout(title, body, { actions?, bottomBar? })`, the html
+  shell (viewport with `viewport-fit=cover`, `studio.css`, top bar with "Templates" and
+  "New template", the bottom tab bar under 640 px unless `bottomBar: false`,
+  `escapeHtml` from `src/escape.ts`). `studio/styles/theme.css`: `frontend/theme.css` of
+  `claude-memory` copied unchanged. `test/studio/global-setup.ts` builds `studio.css`
+  once; `test/studio/helpers.ts` starts the server on a random port over a temporary
+  registry, makes a temporary git repository with a bare `origin`, writes a `gh` stub
+  that records its arguments and passes its path through `StudioContext`, and sets
+  `GIT_AUTHOR_*` and `GIT_COMMITTER_*` (`example.com`) in the env of the git commands of
+  the tests, never a git config.
+- **Criterion**: types compile; the server starts over the stubs and routes `GET /` to a
+  placeholder page; `npm run studio` builds the CSS, prints its address and stops
+  cleanly on SIGINT; `biome check .` green with a pretty-printed template JSON and a
+  generated module present; CI's `vitest run` skips browser files; `heavy npm run check`
+  green with the stubs.
+
+### T17b — Studio request guard (M3)
+
+- **Depends on**: T17
+- **Files**: `studio/guard.ts`, `test/studio/guard.test.ts`, `spec/decisions/T17b.md`
+- **Agent**: `implementer` (opus, effort high: security, the CSRF and DNS-rebinding defence of the local server)
+- **Sensitive**: security (the only defence of a server without sign-in that writes files and pushes to GitHub).
+- **Priority**: high
+- **Estimate**: S
+- **Covers**: F10
+- **Content**: `guard(req, ctx)` of 06-api 6.3 and section 8: `Host` must be
+  `127.0.0.1:<port>` or `localhost:<port>` exactly (else 421); every non-GET request
+  needs `Origin` equal to the studio's origin and `Content-Type: application/json`
+  (else 403), and never answers a CORS preflight; bodies over 512 KB stop with 413
+  before they are read whole.
+- **Criterion**: F10.1 tested: a foreign, missing or port-less `Host` (421), a write
+  without `Origin`, with a foreign one, with `null` or with a form content type (403), a
+  preflight `OPTIONS` (no CORS header), and a 513 KB body (413); `heavy npm run check`
+  green.
+
+### T18 — `renderTemplate` and the template build (M3)
+
+- **Depends on**: T17
+- **Files**: `src/render-template.ts`, `scripts/build-templates.ts`, `scripts/template-check.ts`, `templates/example/welcome.json`, `src/templates/example.ts`, `test/render-template.test.ts`, `test/build-templates.test.ts`, `test/templates.test.ts`, `test/lint/rules.ts`, `test/lint/compat.test.ts`, `test/consumers/node/templates.test.mjs`, `spec/decisions/T18.md`
+- **Agent**: `implementer` (sonnet, effort medium: fully specified, criteria tested)
+- **Priority**: high
+- **Estimate**: M
+- **Covers**: F9
+- **Content**: `renderTemplate` of section 4.5 (F9.1 to F9.5): check values, check the
+  theme `id`, drop `when` blocks, replace `{{name}}` once in every string field, then
+  `renderMail`; pure, no Node import. `scripts/template-check.ts` exports
+  `checkTemplate(json, path): { template?, errors }` with every rule of F9.8 and section
+  4.5 (used by the build, the store of T20 and the studio's save). `build-templates.ts`
+  writes `src/templates/<project>.ts` (a header line "generated by
+  scripts/build-templates.ts", one `export const` per template typed `Template`, then
+  `templates`), deterministic order by id; `--verify`. `templates/example/welcome.json`:
+  one English example on the `dream-studio` theme so the registry is never empty in the
+  tests. Values are looked up with `Object.hasOwn` (a variable may be named
+  `constructor`). `test/templates.test.ts` discovers `templates/*/*.json` through
+  `checkTemplate` (so T21's templates are covered without touching it) and runs F9.7
+  with the F4 rules, extracted from `test/lint/compat.test.ts` into a shared
+  `test/lint/rules.ts`. F9.1 and F9.5 are tested on an inline template with the
+  magic-link content (T21 makes the real file). `test/consumers/node/templates.test.mjs`
+  imports `mail-kit/templates/example` from the packed tarball (F9.6's export).
+- **Criterion**: F9.1 to F9.8 tested, one test per criterion named after it, with the
+  reserved and repeated constants of F9.8; `build-templates --verify` green;
+  `heavy npm run check` green.
+
+### T19 — Usage scan (M3)
+
+- **Depends on**: T17
+- **Files**: `studio/scan.ts`, `test/studio/scan.test.ts`, `test/studio/fixtures/scan/`, `spec/decisions/T19.md`
+- **Agent**: `implementer` (sonnet, effort medium: fully specified, criteria tested)
+- **Priority**: medium
+- **Estimate**: M
+- **Covers**: F10
+- **Content**: `scan(roots, ctx): Promise<ScanResult>` (frozen in T17): it returns the
+  names each consumer imports from `mail-kit/templates/<project>`, and T20 maps them to
+  ids by the camel case of each registry id (unique, section 4.5). It finds git repositories under each root (depth at most 3,
+  no symbolic links, skip `node_modules`, `dist`, `*.noindex`, `*-wt`), read each
+  `package.json` (root and sub-folders listed by `git ls-files`), detect `mail-kit` and
+  its installed tag, `resend`, `nodemailer`; in a consumer, read tracked `.ts`, `.tsx`,
+  `.js`, `.mjs` files (at most 5,000) for imports from `mail-kit/templates/<project>`
+  with the names used in `renderTemplate` calls, and for `renderMail(` calls with file,
+  line and the subject when it is a string literal or a same-file constant. Git through
+  `execFile`. Fixtures: three small repositories built in a temporary folder by the test
+  (a consumer with both kinds of call, a sender with `resend` only, an unrelated one),
+  never the owner's real repositories.
+- **Criterion**: F10.4 to F10.6 and the edge cases (missing root, unreadable repository,
+  5,000-file cap) tested; a scan of the fixtures takes under 2 s; `heavy npm run check`
+  green.
+
+### T20 — Template store and its routes (M3)
+
+- **Depends on**: T17b, T18, T19
+- **Files**: `studio/store.ts`, `studio/routes/templates.ts`, `test/studio/store.test.ts`, `test/studio/routes-templates.test.ts`, `spec/decisions/T20.md`
+- **Agent**: `implementer` (opus, effort high: security and persisted data, writes and deletes files from HTTP input)
+- **Sensitive**: security (paths built from request input) and persisted data (the template files).
+- **Priority**: high
+- **Estimate**: M
+- **Covers**: F11
+- **Content**: `store.ts`: list, read (with SHA-256 `hash`), write and delete
+  `templates/<project>/<id>.json` with the path rules of section 8 (patterns first, then
+  the resolved path inside `templates/`), `checkTemplate` before any write, the hash
+  check (409), keys in section 4.5's order with 2-space JSON and a final newline, then
+  `build-templates` for that project; "changed" from `git diff --quiet HEAD -- <file>`
+  and untracked files. `routes/templates.ts`: `GET /api/templates` (the store and the
+  last scan, run lazily on the first `GET /` or `GET /api/templates`, the imported names
+  mapped to ids), `POST /api/scan`, `GET`, `PUT` and `DELETE
+  /api/templates/<project>/<id>` of 06-api 6.3; delete refused while used (F11.7).
+- **Criterion**: F11.5 and F11.7 tested, with traversal attempts (`..`, encoded `%2e%2e`,
+  `/`, `\`, absolute paths) refused before any file access, and a 409 on a stale hash;
+  `heavy npm run check` green.
+
+### T21 — Majordome's mails in the registry (M3)
+
+- **Depends on**: T18
+- **Files**: `templates/majordome/`, `src/templates/majordome.ts`, `test/templates-majordome.test.ts`, `test/fixtures/majordome/`, `spec/decisions/T21.md`
+- **Agent**: `implementer` (opus, effort medium: modelling code branches as variables and `when` blocks needs judgement)
+- **Priority**: medium
+- **Estimate**: L
+- **Explore first**: read Majordome's `app/src/features/auth/mail.tsx` and
+  `app/src/booking/mails.tsx` on its `main` branch (read only, `~/projects/ventures/majordome`),
+  and list each mail with its subject, preheader, blocks, footer reason and the parts
+  computed in code.
+- **Covers**: F9
+- **Content**: one template per mail (the magic link and each booking mail), French, on
+  the `majordome` theme, the computed parts as variables (`when` for optional lines),
+  samples with `example.com` addresses and fictitious tokens. Fixtures: per code branch,
+  the inputs, the template values, and the `ThemeInput` and `MailContent` the code mail
+  passes to `defineTheme` and `renderMail`, captured once by a vitest test run in a
+  temporary copy of Majordome's app (a `vi.mock("mail-kit")` passthrough, a D1 stub and
+  a fake sender), its command recorded in `decisions/T21.md`; nothing is written in
+  Majordome's repository. The test compares
+  `renderTemplate(defineTheme(themeInput), template, values).html` with
+  `renderMail(defineTheme(themeInput), content).html` at the current `src/`, so no html
+  with a version stamp is committed. A mail that cannot be one template (assumption 6)
+  stays in code and is recorded.
+- **Criterion**: F9.9 tested per template and per code branch; F9.7 green over them;
+  `heavy npm run check` green.
+
+### T22 — Studio list page (M3)
+
+- **Depends on**: T17b, T19, T20
+- **Files**: `studio/views/list.ts`, `studio/routes/list.ts`, `test/studio/list.test.ts`, `test/studio/list.browser.test.ts`, `spec/decisions/T22.md`
+- **Agent**: `implementer` (sonnet, effort medium: fully specified, criteria tested)
+- **Priority**: high
+- **Estimate**: M
+- **Covers**: F10
+- **Content**: `GET /` server-rendered from the data of `GET /api/templates`, as in the
+  mockup `05-studio-list`: projects as sections, one row per template (name, id muted,
+  theme and language badges, variables count, "changed" badge, "used by …" or "not used
+  yet"), "adoption pending" on a project with no use, the "In code" rows marked "not
+  editable here", "Sends mail without mail-kit", the scan time and a "Rescan" button
+  (a form posting with `fetch`, then reload), roots not found as muted lines. Basecoat
+  classes only, no hand-written component CSS. Browser test at 1280 × 800, 390 × 844,
+  375 × 667 and 360 × 740 with touch and scale 3.
+- **Criterion**: F10.1 to F10.3, F10.5 to F10.7 tested; screenshots at both main sizes
+  match the mockup's layout (checked by eye in the verification report); `heavy npm run
+  check` green.
+
+### T23 — Editor, creator and live viewer (M3)
+
+- **Depends on**: T17b, T20
+- **Files**: `studio/views/editor.ts`, `studio/views/new.ts`, `studio/routes/editor.ts`, `studio/routes/render.ts`, `studio/public/app.js`, `test/studio/render.test.ts`, `test/studio/editor.browser.test.ts`, `spec/decisions/T23.md`
+- **Agent**: `implementer` (opus, effort medium: a browser editor with many interacting parts, decisions left to the agent)
+- **Priority**: high
+- **Estimate**: L
+- **Covers**: F11
+- **Content**: `POST /api/render` (render, `bytes`, contrast pairs from `src/contrast.ts`,
+  errors with `blockIndex`); `GET /t/<project>/<id>` and `GET /new` server-rendered as
+  the mockups `05-studio-editor` and `05-studio-new`; `app.js` (plain ES module, no
+  framework, no dependency): the form state, block add, move, delete and `when`, inline
+  runs, the variables panel with unused detection, a 250 ms debounced render, the
+  viewer `iframe` with `sandbox=""` and `srcdoc`, light and dark (the html rendered
+  with a `color-scheme` wrapper the server adds for the viewer only, never in the saved
+  mail), 600 and 390 widths, the text tab, the checks panel, save with the hash, the
+  409 reload offer, the leave-page prompt, the creator's starts (blank, sample,
+  copy), rename and delete (typed id), and the "Ship" button with its confirm sheet
+  listing `GET /api/ship`'s files and showing the pull request's URL with the answer's
+  `notice` (F12.4), or the failing step (the server side is T24's). Under 640 px, "Edit"
+  and "Preview" tabs, "Save" sticky above the bottom tab bar, "Ship" in the header's
+  "…" menu (mockup `05-studio-editor-phone`).
+- **Criterion**: F11.1 to F11.4, F11.6, F11.8 and the display of F12.4 (with a mocked
+  `/api/ship`) tested in the browser test (a field change updates the viewer within
+  500 ms; an error highlights its block and disables "Save"); the 250 ms debounce in a
+  unit test with a fake clock; the browser test runs as `heavy --steady`; `heavy npm
+  run check` green.
+
+### T24 — Ship as a pull request (M3)
+
+- **Depends on**: T17b, T20
+- **Files**: `studio/ship.ts`, `studio/routes/ship.ts`, `test/studio/ship.test.ts`, `spec/decisions/T24.md`
+- **Agent**: `implementer` (opus, effort high: security, runs git and gh from HTTP input and pushes to GitHub)
+- **Sensitive**: security (commands built from request input, pushing to the owner's repository).
+- **Priority**: medium
+- **Estimate**: M
+- **Covers**: F12
+- **Content**: `GET` and `POST /api/ship` of 06-api 6.3 and F12: the changed files from
+  `git status --porcelain -- templates src/templates`, a temporary worktree from
+  `origin/main` (after `git fetch origin main`) on a branch named from the context's
+  clock; `node_modules` linked to the repository's (never added: files are added by
+  explicit path); the changed `templates/` files copied and deleted ones removed with
+  `git rm`; `src/templates/` regenerated with the worktree's own `build-templates`, then
+  `--verify` and `vitest run test/templates.test.ts` there; commit with the owner's git
+  identity (never set by the studio), push, `gh pr create --draft --title
+  "feat(templates): …" --body` (the files and the release notice), the worktree removed
+  in `finally` and the local branch deleted once pushed; `git` and `gh` paths from
+  `StudioContext`, every command through `execFile` with argument arrays. The editor's "Ship" button and its confirm
+  sheet live in T23's `app.js`, written against 06-api 6.3; this task adds only the
+  server side.
+- **Criterion**: F12.1 to F12.4, a deleted template, and the failure edge case tested
+  against a temporary repository with a bare `origin` and the `gh` stub; the owner's
+  working tree untouched
+  (tested with an unrelated changed file); `heavy npm run check` green.
+
+### T25 — Studio docs and release 0.2.0 (M3)
+
+- **Depends on**: T21, T22, T23, T24
+- **Files**: `README.md`, `CLAUDE.md`, `CHANGELOG.md`, `src/types.ts`, `package.json`, `package-lock.json`, `test/clients/apple-mail/eml/`, `test/consumers/node/templates.test.mjs`, `spec/decisions/T25.md`
+- **Agent**: `fast-implementer` (sonnet, effort low: mechanical docs, version bump and release notes)
+- **Priority**: medium
+- **Estimate**: S
+- **Covers**: F9, F10, F11, F12
+- **Content**: `README.md`: the studio (`npm run studio`, what it shows, ship, the
+  roots variable) and `renderTemplate` with the Majordome magic-link example from
+  `mail-kit/templates/majordome`; `CLAUDE.md`: the `studio/` rules (local only, writes
+  only `templates/` and `src/templates/`, `node:http`, Basecoat) and the
+  `build-templates --verify` step; version `0.2.0` as T16 did; `CHANGELOG.md`
+  `## 0.2.0` (additions only, no breaking change); the `.eml` files rewritten. The tag
+  is made by the loop after the integration pull request merges.
+- **Criterion**: `VERSION` `0.2.0` everywhere; the README example runs as a case of
+  `test/consumers/node/templates.test.mjs`; `heavy npm run check` green.

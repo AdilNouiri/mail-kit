@@ -1,6 +1,7 @@
 # 6. API
 
-mail-kit has no HTTP API. Its interface is the package's exports and two npm scripts. The
+mail-kit has no public HTTP API. Its interface is the package's exports and its npm
+scripts; the studio's local endpoints (section 6.3) serve only its own page. The
 signatures below are frozen in T0 (`src/types.ts`, `src/index.ts`).
 
 ## 6.1 Package exports
@@ -13,6 +14,9 @@ signatures below are frozen in T0 (`src/types.ts`, `src/index.ts`).
 | `mail-kit` → types | `Theme`, `ThemeInput`, `MailContent`, `Block`, `Inline`, `RenderedMail`, `ThemeError`, `ContentError`, `VERSION` | — |
 | `mail-kit/themes/majordome` | `export const majordome: Theme` | — |
 | `mail-kit/themes/dream-studio` | `export const dreamStudio: Theme` | — |
+| `mail-kit` → `renderTemplate` (M3) | `(theme: Theme, template: Template, values: Record<string, string>) => RenderedMail` | `ContentError` with `field` `values.<name>` (F9.3) or `theme` (F9.5), and every error of `renderMail` |
+| `mail-kit` → types (M3) | `Template`, `TemplateBlock`, `TemplateVariable` | — |
+| `mail-kit/templates/<project>` (M3) | `export const <camelCaseId>: Template` per template, `export const templates: readonly Template[]` | — |
 | `mail-kit/samples` | `export const samples: Record<"magic-link" \| "code" \| "notice", (lang) => MailContent>` | — |
 
 `renderMail` is synchronous and pure: no I/O, no clock, no randomness (F2.8).
@@ -41,3 +45,25 @@ const { subject, html, text } = renderMail(majordome, {
 | --- | --- | --- | --- |
 | `npm run preview` | — | `preview/` (F5) | exit 1 with the install command when no headless Chromium |
 | `npm run send-test -- --theme <id> --sample <name> --to <address> [--lang fr\|en] [--allow-any]` (`--lang` defaults to `fr`) | `RESEND_API_KEY`, `MAIL_KIT_TEST_FROM` and `MAIL_KIT_TEST_MAILBOXES` (the allow-list: Claude-owned addresses, comma-separated, case-insensitive; empty refuses every `--to` unless `--allow-any`) in the environment | the Resend message id | exit 2 on an unknown option, a missing input, a malformed `RESEND_API_KEY` (the key is never printed), an unknown theme, sample or `--lang`, or a `--to` outside the allow-list without `--allow-any`, never printing the value given (F8.7); exit 1 on a non-2xx answer, with the status only (F8) |
+| `node scripts/build-templates.ts [--verify]` (M3) | `templates/**/*.json` | `src/templates/<project>.ts`; `--verify` writes nothing | exit 1 naming the file and field (F9.8), or the stale module (F9.6) |
+| `npm run studio [-- --port <n>]` (M3) | `MAIL_KIT_STUDIO_ROOTS` (optional, F10.4) | prints `http://127.0.0.1:<port>/`; runs until stopped | exit 2 on an unknown option; exit 1 when no port from `<n>` to `<n>+20` is free |
+
+## 6.3 Studio endpoints (M3)
+
+Served by `studio/server.ts` on `127.0.0.1` only. Every request must carry `Host`
+`127.0.0.1:<port>` or `localhost:<port>` (else 421); every non-GET request must carry
+`Origin` equal to the studio's own origin and `Content-Type: application/json` (else
+403). Bodies are at most 512 KB (else 413). Errors answer
+`{ "error": { "code", "message", "field"? } }`.
+
+| Method and path | Body | Answer |
+| --- | --- | --- |
+| `GET /` and `GET /t/<project>/<id>`, `GET /new` | — | The studio's html pages (server-rendered shell, `studio/public/app.js` for the editor) |
+| `GET /api/templates` | — | `{ projects: [{ id, templates: [{ id, name, theme, lang, variables, changed, usedBy }] }], codeMails, otherSenders, roots, scannedAt }` |
+| `POST /api/scan` | `{}` | The same shape, after a new usage scan (F10.4) |
+| `GET /api/templates/<project>/<id>` | — | `{ template, hash }` (`hash`: SHA-256 of the file's bytes) |
+| `POST /api/render` | `{ template, values? }` (`values` default to the samples) | `{ subject, html, text, bytes, contrast: [{ pair, ratio }], errors: [{ blockIndex?, field, message }] }`; never 4xx for a content error, it is in `errors` |
+| `PUT /api/templates/<project>/<id>` | `{ template, hash? }` (`hash` absent for a new file) | 200 `{ hash }`; 409 when `hash` differs from the file on disk or a new id exists; 422 with `errors` when invalid (F9.8) |
+| `DELETE /api/templates/<project>/<id>` | `{ hash, confirm: "<id>" }` | 204; 409 when used by a project (F11.7) or the hash differs |
+| `GET /api/ship` | — | `{ files: string[] }`: the changed template files and modules |
+| `POST /api/ship` | `{ files: string[] }` (must equal `GET /api/ship`'s list) | `{ branch, url, notice }` (`notice`: the release text of F12.4), or 500 `{ error: { code: "ship_failed", step, output } }` (F12.3) |

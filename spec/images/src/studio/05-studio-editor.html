@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lien de connexion · mail-kit studio</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="min-h-dvh bg-background text-foreground antialiased">
+<header class="sticky top-0 z-10 border-b bg-background">
+  <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
+    <a href="05-studio-list.html" class="flex min-h-11 items-center gap-2 font-semibold">
+      <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+      mail-kit studio
+    </a>
+    <nav class="ml-6 hidden items-center gap-1 sm:flex" aria-label="Main">
+      <a href="05-studio-list.html" class="btn" data-variant="secondary" aria-current="page">Templates</a>
+      <a href="05-studio-new.html" class="btn" data-variant="ghost">New</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-2">
+      <button type="button" class="btn" data-variant="outline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/></svg>
+        Ship
+        <span class="badge" data-variant="secondary">2 files</span>
+      </button>
+      <button type="button" class="btn">Save</button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-7xl px-4 pt-5 pb-10 sm:px-6">
+  <div class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <a href="05-studio-list.html" class="text-sm text-muted-foreground">majordome /</a>
+    <h1 class="text-xl font-semibold tracking-tight">Lien de connexion</h1>
+    <span class="badge font-mono" data-variant="secondary">magic-link</span>
+    <span class="badge" data-variant="outline">majordome</span>
+    <span class="badge" data-variant="outline">fr</span>
+    <span class="text-sm text-muted-foreground">not used yet</span>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_652px] lg:items-start">
+    <div class="grid gap-4">
+      <section class="card" data-size="sm">
+        <header>
+          <h2>Message</h2>
+        </header>
+        <section class="grid gap-4">
+          <div class="field gap-2">
+            <label for="subject" class="label">Subject</label>
+            <input id="subject" type="text" value="Votre lien de connexion Majordome">
+          </div>
+          <div class="field gap-2">
+            <label for="preheader" class="label">Preheader</label>
+            <input id="preheader" type="text" value="Valable 15 minutes, une seule fois.">
+          </div>
+          <div class="field gap-2">
+            <label for="footer" class="label">Footer reason</label>
+            <input id="footer" type="text" placeholder="Why the reader gets this mail">
+          </div>
+        </section>
+      </section>
+
+      <div class="flex items-center justify-between pt-2">
+        <h2 class="text-sm font-medium">Blocks <span class="text-muted-foreground">· 4</span></h2>
+      </div>
+
+      <section class="card" data-size="sm">
+        <header class="flex! items-center justify-between gap-2">
+          <div class="flex h-9 min-w-0 items-center gap-2">
+            <span class="badge font-mono" data-variant="secondary">heading</span>
+            <h3 class="truncate text-sm font-medium">Votre lien de connexion</h3>
+          </div>
+          <div class="flex shrink-0 gap-1">
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Block actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Collapse" aria-expanded="true"><svg class="rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+        </header>
+        <section class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+          <div class="field gap-2">
+            <label for="b1-text" class="label">Text</label>
+            <input id="b1-text" type="text" value="Votre lien de connexion">
+          </div>
+          <div class="field gap-2">
+            <label for="b1-when" class="label">Shown when</label>
+            <select id="b1-when" class="w-full"><option>always</option><option>url</option></select>
+          </div>
+        </section>
+      </section>
+
+      <section class="card" data-size="sm">
+        <header class="flex! items-center justify-between gap-2">
+          <div class="flex h-9 min-w-0 items-center gap-2">
+            <span class="badge font-mono" data-variant="secondary">paragraph</span>
+            <h3 class="truncate text-sm font-normal text-muted-foreground">Bonjour, touchez le bouton pour ouvrir votre espace Majordome.</h3>
+          </div>
+          <div class="flex shrink-0 gap-1">
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Block actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Expand" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+        </header>
+      </section>
+
+      <section class="card" data-size="sm">
+        <header class="flex! items-center justify-between gap-2">
+          <div class="flex h-9 min-w-0 items-center gap-2">
+            <span class="badge font-mono" data-variant="secondary">button</span>
+            <h3 class="truncate text-sm font-normal text-muted-foreground">Me connecter → <span class="font-mono">{{url}}</span></h3>
+          </div>
+          <div class="flex shrink-0 gap-1">
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Block actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Expand" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+        </header>
+      </section>
+
+      <section class="card" data-size="sm">
+        <header class="flex! items-center justify-between gap-2">
+          <div class="flex h-9 min-w-0 items-center gap-2">
+            <span class="badge font-mono" data-variant="secondary">note</span>
+            <h3 class="truncate text-sm font-normal text-muted-foreground">Le lien est valable 15 minutes et ne sert qu'une fois.</h3>
+          </div>
+          <div class="flex shrink-0 gap-1">
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Block actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+            <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Expand" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+        </header>
+      </section>
+
+      <button type="button" class="btn w-full" data-variant="outline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        Add block
+      </button>
+
+      <section class="card" data-size="sm">
+        <header>
+          <h2>Variables</h2>
+          <p>Samples feed the viewer and the tests</p>
+        </header>
+        <section class="grid gap-2">
+          <div class="field gap-2">
+            <label for="v-url" class="label"><span class="font-mono">url</span> <span class="font-normal text-muted-foreground">· used in 1 block</span></label>
+            <input id="v-url" type="url" value="https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234">
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <section class="card gap-4 lg:sticky lg:top-20" data-size="sm">
+      <header>
+        <h2>Viewer</h2>
+        <div class="card-action flex flex-wrap gap-2">
+          <div class="tabs"><div role="tablist" aria-orientation="horizontal" aria-label="Color scheme"><button type="button" role="tab" aria-selected="true">Light</button><button type="button" role="tab" aria-selected="false">Dark</button></div></div>
+          <div class="tabs"><div role="tablist" aria-orientation="horizontal" aria-label="Width"><button type="button" role="tab" aria-selected="true">600</button><button type="button" role="tab" aria-selected="false">390</button></div></div>
+          <div class="tabs"><div role="tablist" aria-orientation="horizontal" aria-label="Part"><button type="button" role="tab" aria-selected="true">HTML</button><button type="button" role="tab" aria-selected="false">Text</button></div></div>
+        </div>
+      </header>
+      <section>
+        <div class="overflow-hidden rounded-lg border bg-muted">
+          <iframe src="viewer-mail.html" sandbox="allow-same-origin" title="Rendered mail" class="mx-auto block h-[430px] w-[600px] max-w-full border-0"></iframe>
+        </div>
+      </section>
+      <footer class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span class="badge" data-variant="outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>7.3 KB of 60 KB</span>
+        <span class="badge" data-variant="outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>text on card 16.2:1</span>
+        <span class="badge" data-variant="outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>button 5.2:1</span>
+        <span class="badge" data-variant="outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>muted 5.4:1</span>
+        <span class="badge" data-variant="outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>0 errors</span>
+      </footer>
+    </section>
+  </div>
+</main>
+</body>
+</html>

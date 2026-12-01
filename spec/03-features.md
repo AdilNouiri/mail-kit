@@ -340,3 +340,179 @@ Edge cases and errors:
   documented rules (Gmail's image proxy, forced dark mode in the Gmail and Outlook apps):
   those gaps are listed in the verification report, never closed by asking the owner for
   a mailbox (decision 14).
+
+## F9 — Template registry and `renderTemplate`
+
+A template is a mail stored as data: subject, preheader, blocks with `{{variable}}`
+placeholders, and a sample value per variable. Templates live as JSON files in
+`templates/<project>/<id>.json`, are compiled into typed modules, and a consumer renders
+one with `renderTemplate(theme, template, values)`. They stay files in git, never a
+database (decision 16). Fields: [04-data-model.md](04-data-model.md) section 4.5.
+Milestone: M3.
+
+Acceptance criteria:
+
+1. **Placeholders filled.** Given the template `majordome/magic-link` and the values
+   `{ url: "https://app.example.com/l/EXAMPLE-TOKEN-1234" }`, when `renderTemplate`
+   runs, then it returns the same `RenderedMail` as `renderMail` on the content with
+   `{{url}}` replaced by that value.
+2. **Values are escaped, never parsed.** Given a value `<b>{{other}}</b>`, when it fills
+   a paragraph, then the html shows the text `<b>{{other}}</b>` escaped, and `{{other}}`
+   is not replaced: substitution runs once, on the template's own text.
+3. **Missing or unknown value refused.** Given values without a variable the template
+   declares, or with a name it does not declare, when `renderTemplate` runs, then it
+   throws a `ContentError` whose `field` is `values.<name>`.
+4. **Conditional block.** Given a block with `when: "deposit"` and the value
+   `deposit: ""`, when `renderTemplate` runs, then that block is left out; with a
+   non-empty value it is rendered.
+5. **Theme must match.** Given the template's `theme` `majordome` and a `Theme` whose
+   `id` is `dream-studio`, when `renderTemplate` runs, then it throws a `ContentError`
+   whose `field` is `theme`; a theme made by `defineTheme` from the `majordome` input
+   with another footer is accepted.
+6. **Files compile to modules.** Given `templates/<project>/*.json`, when
+   `node scripts/build-templates.ts` runs, then `src/templates/<project>.ts` exports each
+   template as a typed constant (camel case of its `id`) and a `templates` array, and
+   `package.json` exports `mail-kit/templates/*`; `--verify` exits 1 when a module
+   differs from its files, and `npm run check` runs it.
+7. **Every template renders.** Given every template of the registry with its sample
+   values, when the tests run, then `renderTemplate` succeeds and the html passes the F4
+   lint rules and stays under 60 KB.
+8. **Invalid file refused at build.** Given a template file with an unknown field, a
+   placeholder with no declared variable, a declared variable never used, an `id`
+   different from its file name, an `id` whose constant is reserved or repeated
+   (section 4.5), or a theme that is not built in, when
+   `build-templates` runs, then it exits 1 naming the file and the field.
+9. **Majordome's mails seeded.** Given Majordome's code mails on its `main` branch
+   (`app/src/features/auth/mail.tsx`, `app/src/booking/mails.tsx`), then
+   `templates/majordome/` holds one template per mail with the same subject, preheader,
+   blocks and footer reason, the computed parts (dates, amounts, deposit line) as
+   variables (`when` blocks for its branches), and for each branch of each code mail,
+   `renderTemplate` with the values those inputs give returns the same html as
+   `renderMail` on the theme input and content the code mail builds for them, both
+   rendered by the current `src/` (so a version bump never breaks it).
+
+Edge cases and errors:
+
+- A variable inside a URL: the URL is checked by `renderMail` after substitution (F2.4,
+  F2.9, F2.10), so a value cannot turn it into `javascript:`.
+- `{{` with no closing `}}`, or a name outside `^[a-zA-Z][a-zA-Z0-9]{0,39}$`, is literal
+  text at render time and a build error (F9.8) in a template file.
+- A template's content still obeys section 4.2 after substitution (subject length,
+  30 blocks, no CR or LF in the subject).
+
+## F10 — Studio: template list and usage
+
+`npm run studio` starts a local web page, the studio, that lists every template and shows
+which project uses which mail. Milestone: M3.
+
+Acceptance criteria:
+
+1. **Local only.** Given `npm run studio`, then it listens on `127.0.0.1` only (port
+   `4870`, or the next free one), prints its address, and answers 421 to any request whose
+   `Host` is not `127.0.0.1:<port>` or `localhost:<port>`.
+2. **Every template listed.** Given the registry, when the owner opens the studio, then
+   the list shows one row per template, grouped by project: its name, id, theme, number
+   of variables, and a badge "changed" when its file differs from `HEAD`.
+3. **Usage per project.** Given the usage scan of F10.4, then each template row shows the
+   projects whose code imports it (`used by majordome`) or "not used yet"; a project of
+   the registry with no use of its templates shows "adoption pending".
+4. **Usage scan.** Given the roots of `MAIL_KIT_STUDIO_ROOTS` (colon-separated, default
+   `$HOME/projects`), when the studio starts or the owner presses "Rescan", then it finds
+   each git repository whose `package.json` (or one in a sub-folder) depends on
+   `mail-kit`, reads the tag it installs, and lists in its tracked files (`git ls-files`
+   of the checkout) each `renderTemplate` call with the template it imports and each
+   `renderMail` call with its file and line ("in code").
+5. **Code mails shown.** Given a consumer with `renderMail` calls, then the list shows a
+   section "In code" per project with one row per call (file, line, subject when it is a
+   string literal or a constant of the same file), marked "not editable here".
+6. **Senders without mail-kit.** Given a repository whose `package.json` depends on
+   `resend` or `nodemailer` but not on `mail-kit`, then the list shows it under "Sends
+   mail without mail-kit" with that dependency named.
+7. **Works on a phone.** Given the list at 390 × 844, 375 × 667 and 360 × 740, then the
+   page never scrolls sideways and every action is at least 44 × 44 px
+   (`rules/code/frontend.md`).
+
+Edge cases and errors:
+
+- A root that does not exist → a muted line "root not found" with its path; the scan
+  goes on.
+- A repository that cannot be read (no permission, git missing) → listed with the
+  error, never a crash.
+- The scan never follows symbolic links, skips `node_modules`, `dist` and folders whose
+  name ends in `.noindex` or `-wt` (worktree folders), and stops at 5,000 files per
+  repository with a warning.
+
+## F11 — Studio: editor, creator and live viewer
+
+The owner edits a template, or creates one, and sees the mail rendered live as it would
+be sent. Milestone: M3.
+
+Acceptance criteria:
+
+1. **Live viewer.** Given a template open in the editor, when any field changes, then
+   within 500 ms the viewer shows the mail rendered by `renderTemplate` with the sample
+   values, in a sandboxed `iframe` (no `allow-scripts`), and the owner switches between
+   light and dark, 600 and 390 px wide, and the text part.
+2. **Checks shown.** Given the rendered mail, then the viewer shows its html size with a
+   warning over 60 KB and an error over 100,000 bytes (F4.5, F4.8), the theme's contrast
+   pairs with their ratios (F1.4), and each `ContentError` with its block highlighted in
+   the editor; a template with an error cannot be saved.
+3. **Block editing.** Given the editor, then the owner adds a block of any type of
+   section 4.3, edits its fields, sets its `when` variable, moves it up or down and
+   deletes it; inline bold and links in a paragraph or a note are edited as a list of
+   runs.
+4. **Variables.** Given a `{{name}}` typed in a field, then the variables panel lists it
+   with an empty sample to fill; a declared variable no field uses is shown "unused" and
+   blocks saving (F9.8).
+5. **Save writes the file.** Given a valid template, when the owner presses "Save", then
+   `templates/<project>/<id>.json` is written (2-space JSON, keys in the order of
+   section 4.5, final newline), `src/templates/<project>.ts` is rebuilt, and the row
+   shows "changed".
+6. **Creator.** Given "New template", when the owner picks a project (existing or a new
+   kebab-case id), an id, a name, a built-in theme, a language and a start (blank, or a
+   copy of a sample mail or of another template), then the editor opens on the new
+   template; an id already used in that project is refused.
+7. **Rename and delete.** Given a template, then the owner can change its `name` and
+   delete it after typing its id; deleting a template a project uses (F10.3) is refused
+   with the projects named.
+8. **Works on a phone.** Given the editor at 390 × 844, then it shows "Edit" and
+   "Preview" as two tabs instead of side by side, form fields are at least 16 px, and the
+   page never scrolls sideways.
+
+Edge cases and errors:
+
+- Two studio tabs saving the same template: the save sends the hash of the file it
+  loaded; a different hash on disk answers 409 and the editor offers to reload.
+- The page is closed with unsaved changes: the browser's leave-page prompt.
+- A CR or LF in the subject → the `ContentError` of section 4.2, shown on the subject
+  field.
+
+## F12 — Studio: ship a change as a pull request
+
+A saved change reaches consumers as code: a pull request, then a release tag. Milestone:
+M3.
+
+Acceptance criteria:
+
+1. **Ship opens a draft pull request.** Given saved template changes, when the owner
+   presses "Ship" and confirms the listed files, then the studio, in a temporary git
+   worktree on a new branch `studio/<yyyymmdd-hhmmss>` from `origin/main`, copies the
+   changed `templates/` files and rebuilt `src/templates/` modules, runs
+   `node scripts/build-templates.ts --verify` and the template tests of F9.7, commits
+   with the message `feat(templates): <list of ids>`, pushes the branch and opens a
+   draft pull request with `gh pr create --draft`, then removes the worktree and shows
+   the pull request's URL.
+2. **Only template files.** Given changes outside `templates/` and `src/templates/` in
+   the working tree, when the owner ships, then those files are neither committed nor
+   touched.
+3. **Refusals.** Given no `gh` sign-in, no `origin` remote, or a failing check of F12.1,
+   when the owner ships, then nothing is pushed, the worktree and branch are removed, and
+   the studio shows the failing step and its output.
+4. **Release notice.** Given a shipped change, then the studio says that consumers get it
+   with the next mail-kit tag and that each consumer bumps its tag in its own session.
+
+Edge cases and errors:
+
+- The push or `gh` fails after the commit → the local branch is kept and its name shown,
+  so the owner or Claude retries; the worktree is removed.
+- The studio never merges, tags or deploys.

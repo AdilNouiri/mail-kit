@@ -17,5 +17,10 @@ Hand-offs that are not prerequisites (each done in its own session, started by C
 - Claude's vault mailbox receives the test sends and is read through `vault` (F8.1);
   it has no web client and no IMAP, so the client checks of T12 need no mailbox: Gmail,
   Outlook.com and Apple Mail (WebKit) are emulated (decision 14).
+- M3 needs no new prerequisite: the studio is local, the ship uses the owner's existing
+  `gh` sign-in on the Mac, and the tests use stubs.
+- After M3's tag, the Majordome app session moves its mails to the registry templates
+  (`renderTemplate`), and the Dream Studio session is told its mail-service could move
+  to mail-kit: both are their own sessions' changes, started by Claude.
 - The `claude-memory` "New repository" checklist for `mail-kit` (repository list,
   routines, Merge closer, ruleset): Claude, once the repository exists.

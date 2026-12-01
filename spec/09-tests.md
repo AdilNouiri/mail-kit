@@ -14,6 +14,18 @@
     the mockups.
   - Consumer: the Worker and Node fixtures import the built `dist/` (F6); the Node
     fixture runs on the Mac's Node 24 and again on Node 22 (F6.3, T10).
+  - Templates (M3): `renderTemplate` unit tests (F9.1 to F9.5); every registry template
+    with its samples through the F4 lint rules (F9.7); `build-templates --verify` and the
+    invalid-file cases (F9.6, F9.8); the Majordome seed compared, per code branch,
+    with `renderMail` on the theme input and content its code mails build, captured as
+    fixtures with fictitious values and rendered by the current `src/` (F9.9).
+  - Studio (M3): server tests on a random port with a temporary copy of `templates/`
+    and temporary git repositories for the scan and the ship (a bare repository as
+    `origin`, `gh` replaced by a stub on `PATH`), never the owner's repositories or
+    GitHub; browser tests in headless Chromium for the list and the editor at 1280 × 800,
+    390 × 844, 375 × 667 and 360 × 740 (sideways scroll, 16 px fields, 44 px targets,
+    F10.7, F11.8), and the live viewer (F11.1, F11.2). They run on the Mac only, in
+    `heavy npm run check`, like the other browser tests (decision 12).
   - Clients (M2), all emulated (F8, decision 14): Gmail web and Outlook.com in the
     headless test Chrome, Apple Mail in Playwright's WebKit; not part of the check
     command, except the `.eml` freshness check `node test/clients/run.ts --verify` (F8.8).

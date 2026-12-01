@@ -109,6 +109,54 @@
     - `send-test` (point 9): no option value is echoed (F8.7), as `decisions/T7.md`
       review 2 intended.
 
+16. **A local studio over template files reverses "no visual editor" (1 Dec 2026).** The
+    owner asked for a front: the list of their mail templates, which project uses which,
+    a template editor, and a creator with a viewer; "the preview gallery exists but is
+    not enough". Section 1.4 said "a visual editor or templates stored in a database:
+    never, mails are code"; the owner's request overrides it. What the old line
+    protected is kept: templates are JSON files in git (section 4.5), compiled to typed
+    modules, and every change reaches a consumer only through a pull request (F12) and
+    a tag. The studio runs on the Mac only (`127.0.0.1`, no sign-in, never deployed).
+    Rejected: a hosted editor with a database (a deployed service, auth, and mails that
+    change without review); editing consumers' code mails in place (their `renderMail`
+    calls mix layout with logic, so the studio shows them read-only, F10.5); a richer
+    preview gallery only (no editing, which is what the owner asked for).
+17. **The studio is `node:http` and plain browser JavaScript, styled with Basecoat.** Ten
+    JSON routes and three pages need no framework; no runtime dependency to review, and
+    Node 24 runs the TypeScript files directly. `rules/code/frontend.md` gives Basecoat
+    to a server-rendered page without React. Rejected: Hono or Express (a dependency for
+    ten routes), React with shadcn/ui (a bundler and a build for one local page), Vite
+    (a dev server beside the studio's own).
+18. **Templates are JSON, compiled to TypeScript modules.** The studio writes JSON
+    safely and diffs read well; the generated `src/templates/<project>.ts` gives
+    consumers types and an import that works in Workers and Node with no JSON import
+    attribute. `--verify` in the check keeps the two in step. Rejected: TypeScript
+    template files (the studio would have to write code), JSON imported directly (import
+    attributes differ between bundlers and Node 22).
+19. **Ship opens the owner's draft pull request from a temporary worktree.** The owner
+    presses "Ship", so the commit and the pull request use the owner's own git identity
+    and `gh` sign-in; the owner's working tree is never switched or stashed. The studio
+    never merges or tags: the owner merges the pull request on GitHub or asks the
+    mail-kit session to review and merge it, and the next release tag carries it to
+    consumers. Rejected: committing on the current branch (it may hold other work);
+    writing files only and leaving the git steps to a session (the owner asked for a
+    front that ends in a shipped change).
+20. **"Used by which project" comes from a scan of the code, never a hand-kept list.**
+    Each template names the project it is written for; whether that project really uses
+    it is read from its imports (F10.4), so the studio cannot claim a use that is not in
+    the code. The scan also lists code mails and repositories that send mail without
+    mail-kit (Dream Studio's mail-service today), so the owner sees every mail in one
+    place. Rejected: a `consumers.json` kept by hand (drifts); scanning GitHub
+    (network, tokens, and worktrees on the Mac would be missed).
+21. **Majordome's mails are seeded into the registry; consumers adopt in their own
+    sessions.** Majordome is today the only consumer (magic link and booking mails), so
+    T21 copies its mails as templates, proved byte-equal with its code (F9.9), and the
+    studio has real content from day one. Moving Majordome's code to `renderTemplate` is
+    the Majordome app session's change after the `0.2.0` tag; until then its templates
+    show "adoption pending". Its reminder mail lives on a worktree branch and is seeded
+    once it reaches Majordome's `main`. Dream Studio's mail-service keeps its own
+    templates until its session decides.
+
 ## 12.2 Assumptions
 
 | # | Assumption | Consequence if it is wrong |
@@ -118,6 +166,8 @@
 | 3 | Claude's vault mailbox can receive test sends and be read in Gmail web or by API. | F8.3 uses another mailbox Claude owns; recorded in `decisions/T7.md`. Outcome (T7, 27 Nov 2026): wrong, the vault mailbox (Cloudflare Email Routing) has no web client and no IMAP (`decisions/T7.md` D7); F8.3 to F8.5 move to T12, on the mailboxes of P3 and P4. Outcome (28 Nov 2026): P3 and P4 cannot be made either and are dropped; T12 checks without a mailbox: Gmail, Outlook.com and, since Quick Look did not render in the guest, Apple Mail (WebKit) are all emulated (decision 14). |
 | 4 | Classic Outlook is not installed in the Windows VM. | F8.5 relies on Outlook.com web plus the MSO rules of F4.2; open question 2 tracks it. |
 | 5 | 60 KB leaves enough room under Gmail's 102 KB clip for 30 blocks. | Lower the block limit of section 4.2. Outcome (final review, 28 Nov 2026): wrong, 30 buttons with 228-character URLs give 71,658 bytes and with 2,000-character URLs 286,458 bytes; 60 KB holds for the samples only (F4.5), and `renderMail` refuses html over 100,000 bytes (F4.8, decision 15). |
+| 6 | Each Majordome mail can be written as one template with string variables and `when` blocks (no loops). | A mail that needs a list becomes a list block in a later milestone; T21 records it and leaves that mail in code. |
+| 7 | Node runs the studio's TypeScript files directly (type stripping, Node 22.18 or later; 24 on the Mac), as it runs `scripts/` today. | Run the studio through `tsc` output in a temporary folder; the commands do not change. `npm run studio` refuses an older Node with a clear message. |
 
 ## 12.3 Open questions
 
