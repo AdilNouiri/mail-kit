@@ -3,7 +3,8 @@ import type { TemplatesData } from "../../studio/types.ts";
 import { renderList } from "../../studio/views/list.ts";
 import { send, startTestStudio, type TestStudio } from "./helpers.ts";
 
-// T20 builds templatesData in parallel: its module is replaced here by a stub (T22 decisions).
+// templatesData is replaced by a stub that serves fixed data for the page; server.test.ts
+// reads GET / over the real registry.
 const templatesData = vi.hoisted(() => vi.fn());
 vi.mock("../../studio/routes/templates.ts", () => ({ routes: [], templatesData }));
 

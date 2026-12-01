@@ -54,18 +54,22 @@ Served by `studio/server.ts` on `127.0.0.1` only. Every request must carry `Host
 `127.0.0.1:<port>` or `localhost:<port>` (else 421); every non-GET request must carry
 `Origin` equal to the studio's own origin and `Content-Type: application/json` (else
 403). Bodies are at most 512 KB (else 413). Errors answer
-`{ "error": { "code", "message", "field"? } }`. A 422 adds `errors` (the
-`TemplateCheckError` list); a failed ship adds `step`, `output` and, when a commit was
-kept, `branch` (decision log T17, D5).
+`{ "error": { "code", "message", "field"? } }`. A 422 or 500 `invalid_template` adds
+`errors` (the `TemplateCheckError` list); a failed ship adds `step`, `output` and, when a
+commit was kept, `branch` (decision log T17, D5). A `<project>` or `<id>` outside section
+4.5's name patterns answers 400 `invalid_path` before any file is read. A template file
+under `templates/` that fails `checkTemplate` answers 500 `invalid_template` with its
+`errors` on every route that reads it: `GET /`, `GET /api/templates`, `POST /api/scan`
+(the whole list) and `GET /api/templates/<project>/<id>` (that file).
 
 | Method and path | Body | Answer |
 | --- | --- | --- |
 | `GET /` and `GET /t/<project>/<id>`, `GET /new` | — | The studio's html pages (server-rendered shell, `studio/public/app.js` for the editor) |
 | `GET /api/templates` | — | `{ projects: [{ id, templates: [{ id, name, theme, lang, variables, changed, usedBy }] }], codeMails, otherSenders, roots, warnings, scannedAt }`: `variables` is the count of declared variables, `usedBy` the consumer folder names, `codeMails` a flat list of `{ repository, file, line, subject }` (`subject` may be null), `warnings` the unreadable repositories and the 5,000-file cap, `scannedAt` null before the first scan |
 | `POST /api/scan` | `{}` | The same shape, after a new usage scan (F10.4) |
-| `GET /api/templates/<project>/<id>` | — | `{ template, hash }` (`hash`: SHA-256 of the file's bytes) |
-| `POST /api/render` | `{ template, values? }` (`values` default to the samples) | `{ subject, html, text, bytes, contrast: [{ pair, ratio }], errors: [{ blockIndex?, field, message }], viewer: { light, dark } | null }`: `viewer` holds the light and dark viewer documents, null when nothing rendered (decision log T23, D2); never 4xx for a content error, it is in `errors` |
-| `PUT /api/templates/<project>/<id>` | `{ template, hash? }` (`hash` absent for a new file) | 200 `{ hash }`; 409 when `hash` differs from the file on disk or a new id exists; 422 with `errors` when invalid (F9.8) |
-| `DELETE /api/templates/<project>/<id>` | `{ hash, confirm: "<id>" }` | 204; 409 when used by a project (F11.7) or the hash differs |
+| `GET /api/templates/<project>/<id>` | — | `{ template, hash }` (`hash`: SHA-256 of the file's bytes); 404 `not_found` when the file does not exist |
+| `POST /api/render` | `{ template, values? }` (`values` default to the samples) | `{ subject, html, text, bytes, contrast: [{ pair, ratio }], errors: [{ blockIndex?, field, message }], viewer: { light, dark } | null }`: `viewer` holds the light and dark viewer documents, null when nothing rendered (decision log T23, D2); never 4xx for a content error, it is in `errors`; 400 `invalid_body` only for a body renderTemplate cannot walk: `blocks` not a list of objects, `variables` not a list of `{ name, sample }`, `values` not names to strings, `subject` not a string, or `preheader` or `footerReason` present and not a string (decision log T28, D4) |
+| `PUT /api/templates/<project>/<id>` | `{ template, hash? }` (`hash` absent for a new file) | 200 `{ hash }`; 400 `invalid_body` when the body is not an object or `hash` is not a lowercase hex SHA-256; 409 `conflict` when `hash` differs from the file on disk or a new id exists; 422 `invalid_template` with `errors` when `checkTemplate` refuses it (F9.8) or its project's module cannot be built (the file is then put back). The server enforces only `checkTemplate` and the build: a render error (a `javascript:` URL in a block, a refused sample) does not stop a save, since a `url` may hold a placeholder (decision log T18); the editor disables Save instead (F11.2), and `renderMail` refuses that URL at every render |
+| `DELETE /api/templates/<project>/<id>` | `{ hash, confirm: "<id>" }` | 204; 400 `invalid_body` when the body is not an object, `hash` is missing or malformed, or `confirm` is not the id; 404 `not_found` when the file does not exist; 409 `in_use` with `usedBy` when a project uses it (F11.7, from the last scan); 409 `conflict` when the hash differs; 422 `invalid_template` when the module cannot be rebuilt (the file is put back) |
 | `GET /api/ship` | — | `{ files: string[] }`: the changed template files and modules |
-| `POST /api/ship` | `{ files: string[] }` (must equal `GET /api/ship`'s list) | `{ branch, url, notice }` (`notice`: the release text of F12.4), or 500 `{ error: { code: "ship_failed", step, output, branch? } }` (F12.3) |
+| `POST /api/ship` | `{ files: string[] }` (must equal `GET /api/ship`'s list) | `{ branch, url, notice }` (`notice`: the release text of F12.4); 400 `invalid_body` when the body is not `{ files: string[] }`; 409 `conflict` when `files` differs from the changed files, 409 `nothing_to_ship` when no template file has changed, 409 `ship_running` while another ship of the same checkout runs (decision log T24, D4); or 500 `{ error: { code: "ship_failed", step, output, branch? } }` (F12.3) |

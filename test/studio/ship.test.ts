@@ -4,6 +4,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   symlink,
@@ -349,6 +350,26 @@ describe("ship (F12)", { timeout: 60_000 }, () => {
     const names = await git(fixture.origin, ["diff", "--name-only", "main", branch]);
     expect(names).toBe("src/templates/shop.ts\ntemplates/shop/receipt.json\n");
     expect(await git(fixture.origin, ["show", `${branch}:README.md`])).toBe("# Registry\n");
+  });
+
+  it("F12.2: the template tests write no cache into the owner's node_modules", async () => {
+    const fixture = await makeFixture();
+    // A folder of its own with one link per package, so a cache vitest would write into the
+    // owner's node_modules lands here, where the test sees it, and never in this checkout's.
+    const modules = join(fixture.root, "node_modules");
+    await unlink(modules);
+    await mkdir(modules);
+    for (const name of await readdir(join(repositoryRoot, "node_modules"))) {
+      if (name.startsWith(".vite")) continue;
+      await symlink(join(repositoryRoot, "node_modules", name), join(modules, name));
+    }
+    const before = (await readdir(modules)).sort();
+    await write(fixture.root, "templates/shop/receipt.json", template("receipt", "Your order"));
+
+    const result = await ship(await changed(fixture), fixture.ctx);
+
+    expect(result.branch).toBe(branch);
+    expect((await readdir(modules)).sort()).toEqual(before);
   });
 
   it("ships a deleted template: removed with git rm and its module rebuilt", async () => {

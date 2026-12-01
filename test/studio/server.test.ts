@@ -36,7 +36,7 @@ function release(server: Server): Promise<void> {
   return new Promise((resolveRelease) => server.close(() => resolveRelease()));
 }
 
-describe("studio server over the stubs", () => {
+describe("studio server", () => {
   let studio: TestStudio;
 
   beforeAll(async () => {
@@ -47,7 +47,7 @@ describe("studio server over the stubs", () => {
     await studio.close();
   });
 
-  it("listens on 127.0.0.1 and routes GET / to the placeholder page in the layout", async () => {
+  it("listens on 127.0.0.1 and routes GET / to the list page in the layout", async () => {
     expect(studio.studio.url).toBe(`http://127.0.0.1:${studio.port}/`);
     expect(studio.studio.ctx.origin).toBe(`http://127.0.0.1:${studio.port}`);
     const response = await send(studio.port, { path: "/" });
@@ -62,6 +62,14 @@ describe("studio server over the stubs", () => {
     expect(response.body).toContain('<link rel="stylesheet" href="/studio.css">');
     expect(response.body).toContain("mail-kit studio");
     expect(response.body).toContain(">New template</a>");
+  });
+
+  it("lists the registry's real templates on GET /", async () => {
+    const response = await send(studio.port, { path: "/" });
+    expect(response.status).toBe(200);
+    expect(response.body).toContain('data-project="majordome"');
+    expect(response.body).toContain('<a href="/t/majordome/magic-link"');
+    expect(response.body).toContain('<h3 class="font-medium">Sign-in link</h3>');
   });
 
   it("serves /studio.css, /app.js and /list.js at their fixed paths only", async () => {
@@ -136,11 +144,10 @@ describe("route registry", () => {
     expect(() => registry([[echo], [other]])).toThrow("Two studio routes claim GET /t/:/:.");
   });
 
-  it("keeps the placeholder only until a group serves GET /", () => {
-    expect(registry([[echo]]).some((route) => route.path === "/")).toBe(true);
+  it("adds no route of its own to the groups", () => {
+    expect(registry([[echo]])).toEqual([echo]);
     const list: Route = { method: "GET", path: "/", handle: () => htmlResponse(200, "list") };
-    const routes = registry([[list], [echo]]);
-    expect(routes.filter((route) => route.path === "/")).toEqual([list]);
+    expect(registry([[list], [echo]])).toEqual([list, echo]);
   });
 
   it("decodes parameters once, turns StudioError into its body and hides other errors", async () => {
@@ -390,16 +397,17 @@ describe("npm run studio entry", () => {
     return { exit, kill: () => child.kill("SIGINT"), firstLine };
   }
 
-  it("exits 2 on an unknown option or a bad port", async () => {
-    for (const args of [["--bogus"], ["--port"], ["--port", "70000"], ["--port", "abc"]]) {
-      const { exit } = runServer(args);
-      const result = await exit;
-      expect(result.code, args.join(" ")).toBe(2);
+  // Each start costs about a second, several under load: the default 5 s is too short.
+  it("exits 2 on an unknown option or a bad port", { timeout: 30_000 }, async () => {
+    const cases = [["--bogus"], ["--port"], ["--port", "70000"], ["--port", "abc"]];
+    const results = await Promise.all(cases.map((args) => runServer(args).exit));
+    results.forEach((result, index) => {
+      expect(result.code, cases[index]?.join(" ")).toBe(2);
       expect(result.stderr).toContain("usage: npm run studio");
-    }
+    });
   });
 
-  it("prints its address, serves, and stops cleanly on SIGINT", async () => {
+  it("prints its address, serves, and stops cleanly on SIGINT", { timeout: 30_000 }, async () => {
     await ensureStudioCss();
     const free = await occupy();
     await release(free.server);

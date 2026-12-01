@@ -123,6 +123,29 @@ describe("POST /api/render (F11.1, F11.2)", () => {
     await expect(call({ template: template() })).resolves.toMatchObject({ status: 200 });
   });
 
+  it("a subject, preheader or footer reason that is not a string is a 400, not a crash", async () => {
+    const route = routes.find((candidate) => candidate.path === "/api/render");
+    const call = (body: unknown) =>
+      route?.handle({ json: async () => body } as unknown as StudioRequest, {} as StudioContext);
+    for (const [field, value] of [
+      ["subject", 1],
+      ["subject", undefined],
+      ["subject", ["x"]],
+      ["preheader", null],
+      ["preheader", 2],
+      ["footerReason", { text: "x" }],
+    ] as const) {
+      const body = { template: { ...template(), [field]: value } };
+      await expect(call(body), `${field} ${JSON.stringify(value)}`).rejects.toMatchObject({
+        status: 400,
+        code: "invalid_body",
+        field: `template.${field}`,
+      });
+    }
+    const optional = { ...template(), preheader: "Un lien", footerReason: "Vous avez un compte" };
+    await expect(call({ template: optional })).resolves.toMatchObject({ status: 200 });
+  });
+
   it("only the dark-mode query and the scheme meta change in the viewer documents", () => {
     const html = `<meta name="color-scheme" content="light dark"><style>@media (prefers-color-scheme: dark) { a{} }</style>`;
     expect(viewerDocuments(html)).toEqual({

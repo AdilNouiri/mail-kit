@@ -111,6 +111,14 @@ export function readRenderBody(body: unknown): {
   } else {
     throw invalid("values must map names to strings.", "values");
   }
+  if (typeof template.subject !== "string") {
+    throw invalid("subject must be a string.", "template.subject");
+  }
+  for (const field of ["preheader", "footerReason"]) {
+    if (template[field] !== undefined && typeof template[field] !== "string") {
+      throw invalid(`${field} must be a string when given.`, `template.${field}`);
+    }
+  }
   return { template: { ...template, variables } as unknown as Template, values };
 }
 
