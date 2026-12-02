@@ -408,7 +408,8 @@ which project uses which mail. Milestone: M3.
 Acceptance criteria:
 
 1. **Local only.** Given `npm run studio`, then it listens on `127.0.0.1` only (port
-   `4870`, or the next free one), prints its address, and answers 421 to any request whose
+   `4870`, or the next free one; with `--strict-port`, `4870` or exit 1, as the launchd
+   agent of `npm run install-mac` runs it), prints its address, and answers 421 to any request whose
    `Host` is not `127.0.0.1:<port>` or `localhost:<port>`.
 2. **Every template listed.** Given the registry, when the owner opens the studio, then
    the list shows one row per template, grouped by project: its name, id, theme, number

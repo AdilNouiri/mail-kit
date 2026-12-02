@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { connect, createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -96,6 +96,25 @@ describe("studio server", () => {
     ]) {
       const response = await send(studio.port, { path });
       expect(response.status, path).toBe(404);
+    }
+  });
+
+  it("serves the web manifest and its icons byte for byte, linked from the layout", async () => {
+    const page = await send(studio.port, { path: "/" });
+    expect(page.body).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+    expect(page.body).toContain('<link rel="icon" href="/icon.svg" type="image/svg+xml">');
+    expect(page.headers["content-security-policy"]).toContain("manifest-src 'self'");
+    const manifest = await send(studio.port, { path: "/manifest.webmanifest" });
+    expect(manifest.status).toBe(200);
+    expect(manifest.headers["content-type"]).toBe("application/manifest+json");
+    const parsed = manifest.json() as { start_url: string; icons: { src: string }[] };
+    expect(parsed.start_url).toBe("/");
+    const icons = [...parsed.icons.map((icon) => icon.src), "/icon-180.png"];
+    for (const src of icons) {
+      const response = await fetch(`${studio.studio.url}${src.slice(1)}`);
+      expect(response.status, src).toBe(200);
+      const expected = await readFile(join(repositoryRoot, "studio", "public", src.slice(1)));
+      expect(Buffer.from(await response.arrayBuffer()).equals(expected), src).toBe(true);
     }
   });
 
@@ -405,6 +424,17 @@ describe("npm run studio entry", () => {
       expect(result.code, cases[index]?.join(" ")).toBe(2);
       expect(result.stderr).toContain("usage: npm run studio");
     });
+  });
+
+  it("exits 1 with --strict-port when its port is taken", { timeout: 30_000 }, async () => {
+    const taken = await occupy();
+    try {
+      const result = await runServer(["--port", String(taken.port), "--strict-port"]).exit;
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain(`No free port from ${taken.port} to ${taken.port}`);
+    } finally {
+      await release(taken.server);
+    }
   });
 
   it("prints its address, serves, and stops cleanly on SIGINT", { timeout: 30_000 }, async () => {

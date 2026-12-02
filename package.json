@@ -43,6 +43,7 @@
     "build:studio-css": "tailwindcss -i studio/styles/input.css -o studio/public/studio.css --minify",
     "prestudio": "node -e \"const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 18)) { console.error('npm run studio needs Node 22.18 or later, which runs TypeScript files directly; this is Node ' + process.versions.node + '.'); process.exit(1); }\" && npm run build:studio-css",
     "studio": "node studio/server.ts",
+    "install-mac": "bash scripts/install-mac.sh",
     "test:mockup": "vitest run test/mockup-match.test.ts",
     "test:assumptions": "npm install --prefix test/assumptions/worker-file-dep --no-package-lock && vitest run --root test/assumptions/worker-file-dep && node test/assumptions/color-scheme.ts",
     "check": "npm run lint && npm run typecheck && node scripts/build-templates.ts --verify && npm run build:studio-css && npm run test && npm run test:worker && npm run test:node && npm run test:node22 && npm run preview && npm run test:mockup && node test/clients/run.ts --verify"

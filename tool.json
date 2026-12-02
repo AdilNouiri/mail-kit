@@ -1,0 +1,27 @@
+{
+  "name": "mail-kit",
+  "category": "services",
+  "order": 41,
+  "summary": "One transactional email design for every tool: a theme and blocks in, `subject`, `html` and `text` out. Its **studio** lists every template and the projects that send it, edits and previews them, and ships a change as a pull request.",
+  "runs": "A library imported by each tool (Cloudflare Workers and Node 22+); the studio on the Mac, launchd agent `local.mail-kit-studio` on `127.0.0.1:4870`, installed as a Chrome app",
+  "local_url": "http://127.0.0.1:4870/",
+  "local_label": "Studio",
+  "details": [
+    {
+      "label": "Reads",
+      "text": "`templates/` of this checkout, and the projects under `$HOME/projects` (or `MAIL_KIT_STUDIO_ROOTS`) to show which mail each one sends"
+    },
+    {
+      "label": "Stores",
+      "text": "The studio writes only `templates/` and `src/templates/`; a ship opens a draft pull request with `gh`"
+    },
+    {
+      "label": "Dependencies",
+      "text": "No runtime package; Node.js 24 through `fnm` for the studio"
+    }
+  ],
+  "commands": ["npm run install-mac", "npm run studio", "npm run check"],
+  "links": [
+    { "label": "Spec", "href": "https://github.com/AdilNouiri/mail-kit/blob/main/spec/README.md" }
+  ]
+}
