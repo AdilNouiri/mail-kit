@@ -46,7 +46,8 @@ const { subject, html, text } = renderMail(majordome, {
 | `npm run preview` | — | `preview/` (F5) | exit 1 with the install command when no headless Chromium |
 | `npm run send-test -- --theme <id> --sample <name> --to <address> [--lang fr\|en] [--allow-any]` (`--lang` defaults to `fr`) | `RESEND_API_KEY`, `MAIL_KIT_TEST_FROM` and `MAIL_KIT_TEST_MAILBOXES` (the allow-list: Claude-owned addresses, comma-separated, case-insensitive; empty refuses every `--to` unless `--allow-any`) in the environment | the Resend message id | exit 2 on an unknown option, a missing input, a malformed `RESEND_API_KEY` (the key is never printed), an unknown theme, sample or `--lang`, or a `--to` outside the allow-list without `--allow-any`, never printing the value given (F8.7); exit 1 on a non-2xx answer, with the status only (F8) |
 | `node scripts/build-templates.ts [--verify]` (M3) | `templates/**/*.json` | `src/templates/<project>.ts`; `--verify` writes nothing | exit 1 naming the file and field (F9.8), or the stale module (F9.6) |
-| `npm run studio [-- --port <n>]` (M3) | `MAIL_KIT_STUDIO_ROOTS` (optional, F10.4) | prints `http://127.0.0.1:<port>/`; runs until stopped | exit 2 on an unknown option; exit 1 when no port from `<n>` to `<n>+20` is free |
+| `npm run studio [-- --port <n>] [--strict-port]` (M3) | `MAIL_KIT_STUDIO_ROOTS` (optional, F10.4) | prints `http://127.0.0.1:<port>/`; runs until stopped | exit 2 on an unknown option; exit 1 when no port from `<n>` to `<n>+20` is free, or when `<n>` itself is taken with `--strict-port` |
+| `npm run install-mac` | the main checkout on the default branch | the launchd agent `local.mail-kit-studio` (RunAtLoad, KeepAlive), which runs `scripts/install-mac.sh run`: the studio on `127.0.0.1:4870` with `--strict-port`, log in `~/Library/Logs/mail-kit-studio.log` | exit 1 when the studio does not answer within 30 seconds |
 
 ## 6.3 Studio endpoints (M3)
 

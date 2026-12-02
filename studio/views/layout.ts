@@ -64,6 +64,10 @@ export function layout(title: string, body: string, options: LayoutOptions = {})
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(title)} · mail-kit studio</title>
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="stylesheet" href="/studio.css">
 ${script}</head>
 <body class="min-h-dvh bg-background text-foreground antialiased">

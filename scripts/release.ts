@@ -140,7 +140,8 @@ export function release(options: ReleaseOptions): ReleaseResult {
   const cloneDir = join(work, "clone");
   const cleanup = () => rmSync(work, { recursive: true, force: true });
   try {
-    git(work, "clone", "--quiet", "--no-hardlinks", repo, cloneDir);
+    // Without --no-tags, a dry run after a release collides with its own tag in the clone.
+    git(work, "clone", "--quiet", "--no-hardlinks", "--no-tags", repo, cloneDir);
     git(cloneDir, "checkout", "--quiet", "--detach", git(repo, "rev-parse", "HEAD"));
     if (options.dryRun) {
       git(cloneDir, "config", "user.name", "mail-kit release");

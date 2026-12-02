@@ -22,7 +22,7 @@ export const PORT_RANGE = 20;
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 
 /** The only files served from disk: fixed paths, no directory listing. */
-const staticFiles: Readonly<Record<string, { file: URL; type: string }>> = {
+const staticFiles: Readonly<Record<string, { file: URL; type: string; binary?: true }>> = {
   "/studio.css": {
     file: new URL("./public/studio.css", import.meta.url),
     type: "text/css; charset=utf-8",
@@ -35,13 +35,41 @@ const staticFiles: Readonly<Record<string, { file: URL; type: string }>> = {
     file: new URL("./public/list.js", import.meta.url),
     type: "text/javascript; charset=utf-8",
   },
+  "/manifest.webmanifest": {
+    file: new URL("./public/manifest.webmanifest", import.meta.url),
+    type: "application/manifest+json",
+  },
+  "/icon.svg": {
+    file: new URL("./public/icon.svg", import.meta.url),
+    type: "image/svg+xml",
+  },
+  "/icon-180.png": {
+    file: new URL("./public/icon-180.png", import.meta.url),
+    type: "image/png",
+    binary: true,
+  },
+  "/icon-192.png": {
+    file: new URL("./public/icon-192.png", import.meta.url),
+    type: "image/png",
+    binary: true,
+  },
+  "/icon-512.png": {
+    file: new URL("./public/icon-512.png", import.meta.url),
+    type: "image/png",
+    binary: true,
+  },
+  "/icon-maskable-512.png": {
+    file: new URL("./public/icon-maskable-512.png", import.meta.url),
+    type: "image/png",
+    binary: true,
+  },
 };
 
 /** The viewer's `iframe` (`srcdoc`) inherits this policy, so mail styles and https images stay allowed. */
 const defaultHeaders: Readonly<Record<string, string>> = {
   "Cache-Control": "no-store",
   "Content-Security-Policy":
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' https:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' https:; connect-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "Cross-Origin-Resource-Policy": "same-origin",
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
@@ -132,7 +160,10 @@ function match(
  */
 const CLOSE_DELAY_MS = 500;
 
-function send(response: ServerResponse, answer: StudioResponse): void {
+/** A route's answer, or a static file's, whose body may be bytes (the icons). */
+type Answer = Omit<StudioResponse, "body"> & { readonly body?: string | Uint8Array };
+
+function send(response: ServerResponse, answer: Answer): void {
   const headers: Record<string, string> = { ...defaultHeaders, ...answer.headers };
   if (answer.status !== 413) {
     response.writeHead(answer.status, headers);
@@ -152,11 +183,11 @@ function errorResponse(error: StudioError): StudioResponse {
   return jsonResponse(error.status, error.toBody());
 }
 
-async function serveStatic(pathname: string): Promise<StudioResponse | null> {
+async function serveStatic(pathname: string): Promise<Answer | null> {
   const entry = staticFiles[pathname];
   if (!entry) return null;
   try {
-    const body = await readFile(entry.file, "utf8");
+    const body = entry.binary ? await readFile(entry.file) : await readFile(entry.file, "utf8");
     return { status: 200, headers: { "Content-Type": entry.type }, body };
   } catch {
     throw new StudioError(
@@ -171,7 +202,7 @@ async function handle(
   request: IncomingMessage,
   ctx: StudioContext,
   routes: readonly Route[],
-): Promise<StudioResponse> {
+): Promise<Answer> {
   const refusal = guard(request, ctx);
   if (refusal) return errorResponse(refusal);
   const method = request.method ?? "GET";
@@ -289,13 +320,21 @@ export async function startStudio(options: StudioOptions = {}): Promise<RunningS
   return { ctx, url: `${origin}/`, close };
 }
 
-const usage = "usage: npm run studio [-- --port <n>]";
+const usage = "usage: npm run studio [-- --port <n>] [--strict-port]";
 
-/** The `npm run studio` command: exit 2 on a bad option, 1 when no port is free. */
+/**
+ * The `npm run studio` command: exit 2 on a bad option, 1 when no port is free.
+ * `--strict-port` fails rather than move to another port, so links to the port keep working.
+ */
 export async function main(argv: readonly string[]): Promise<number> {
   let port = DEFAULT_PORT;
+  let portRange = PORT_RANGE;
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index] ?? "";
+    if (arg === "--strict-port") {
+      portRange = 0;
+      continue;
+    }
     const value =
       arg === "--port" ? argv[++index] : arg.startsWith("--port=") ? arg.slice(7) : null;
     if (value === null || value === undefined || !/^[1-9][0-9]{0,4}$/.test(value)) {
@@ -310,7 +349,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   let studio: RunningStudio;
   try {
-    studio = await startStudio({ port });
+    studio = await startStudio({ port, portRange });
   } catch (error) {
     if (error instanceof NoFreePortError) {
       console.error(error.message);

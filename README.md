@@ -73,6 +73,13 @@ A local editor on `127.0.0.1` (Node 22.18 or later): it lists the templates of e
 project it finds, previews and edits them, and ships a change as a branch and a pull
 request. It writes only `templates/` and `src/templates/`. `MAIL_KIT_STUDIO_ROOTS` is a
 `:`-separated list of folders to scan for consumer projects (default `$HOME/projects`).
+
+On the owner's Mac the studio runs at login: `npm run install-mac`, from the main
+checkout on the default branch, writes and loads the launchd agent `local.mail-kit-studio`,
+which keeps it on `http://127.0.0.1:4870/` (`--strict-port`: it fails rather than move,
+since mail-hub's Templates link and the Chrome app open that address). Log:
+`~/Library/Logs/mail-kit-studio.log`. The page has a web manifest, so mac-setup's
+`tool-apps.mjs` installs it as a Chrome app.
 `npm run build-templates -- --verify` checks that the generated modules match the JSON.
 
 ## Themes
