@@ -31,8 +31,10 @@ function walk(dir: string): string[] {
 
 let result: ReleaseResult;
 let consumer: string;
+let tagsBefore: string;
 
 before(() => {
+  tagsBefore = git(root, "tag", "--list", "--format=%(objectname)", `v${pkg.version}`);
   result = release({ dryRun: true });
   consumer = mkdtempSync(join(tmpdir(), "mail-kit-consumer-"));
 });
@@ -101,7 +103,7 @@ test("F6.5: the version comment of a rendered mail matches package.json", async 
 });
 
 test("a dry run creates no tag and no dist in the repository", () => {
-  assert.equal(git(root, "tag", "--list", result.tag), "");
+  assert.equal(git(root, "tag", "--list", "--format=%(objectname)", result.tag), tagsBefore);
   assert.equal(existsSync(join(root, "dist")), false);
 });
 
