@@ -23,5 +23,6 @@
   "commands": ["npm run install-mac", "npm run studio", "npm run check"],
   "links": [
     { "label": "Spec", "href": "https://github.com/AdilNouiri/mail-kit/blob/main/spec/README.md" }
-  ]
+  ],
+  "image": "assets/studio.png"
 }
