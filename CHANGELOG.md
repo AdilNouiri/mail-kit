@@ -3,6 +3,22 @@
 Every tag `v<major>.<minor>.<patch>` is listed here. A breaking change bumps the major and
 gives the migration; each release records which mail clients were checked (F8.6).
 
+## 0.3.0
+
+English Majordome mails. One stricter check, below.
+
+- `majordomeEn` and `majordomeEnInput` (`mail-kit/themes/majordome`): Majordome's theme in
+  English (same id `majordome`, same design, English footer).
+- `builtInThemeFor(id, lang)` (`mail-kit/themes/index`): the built-in theme of an id and
+  language, or `undefined`. `builtInThemes` is unchanged.
+- The `majordome` registry gains ten English templates, `<id>-en`, with the variables of
+  their French twins (`magic-link-en`, `booking-confirmed-en`, and the eight others).
+- Stricter, possibly breaking (F9.5): `renderTemplate` throws a `ContentError` (field
+  `theme`) when the theme's `lang` differs from the template's. It can break only a caller
+  that renders a template with a theme of another language.
+- Mail clients: the `.eml` files are rewritten for the new version stamp; no new client
+  check.
+
 ## 0.2.0
 
 Templates and the studio. Additions only; no breaking change.

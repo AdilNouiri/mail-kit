@@ -1,0 +1,29 @@
+{
+  "id": "magic-link-en",
+  "project": "majordome",
+  "name": "Sign-in link (English)",
+  "description": "Sent when a pro asks to sign in to the Majordome app (F1.8), in English; the link is valid 15 minutes, once.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "url",
+      "description": "The one-time sign-in link.",
+      "sample": "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Your Majordome sign-in link",
+  "preheader": "Valid for 15 minutes, one use only.",
+  "blocks": [
+    { "type": "heading", "text": "Your sign-in link" },
+    {
+      "type": "paragraph",
+      "content": "Hello, tap the button to open your Majordome space."
+    },
+    { "type": "button", "label": "Sign in", "url": "{{url}}" },
+    {
+      "type": "note",
+      "content": "The link is valid for 15 minutes and works once. Didn't ask for it? Ignore this email, nothing will be created."
+    }
+  ]
+}

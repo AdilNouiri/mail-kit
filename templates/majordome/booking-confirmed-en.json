@@ -1,0 +1,74 @@
+{
+  "id": "booking-confirmed-en",
+  "project": "majordome",
+  "name": "Booking confirmed (client) (English)",
+  "description": "Sent to the client when a booking is confirmed (F7.1), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Lea" },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Lea's Studio" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Gel manicure" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "address",
+      "description": "The salon's address; empty when it has none, which leaves out the address line.",
+      "sample": "12 rue des Lilas, 75011 Paris"
+    },
+    { "name": "price", "description": "The service's price: \"€45\", \"€12.50\".", "sample": "€45" },
+    {
+      "name": "depositLine",
+      "description": "The deposit's state: \"No deposit\", \"Deposit of €15 paid\", \"Deposit of €15 pending\", \"Deposit kept\", \"Deposit refunded\", \"Deposit of €15 being refunded\".",
+      "sample": "Deposit of €15 paid"
+    },
+    {
+      "name": "noticeHours",
+      "description": "The free-cancellation notice in hours; empty when the booking has no deposit, which leaves out the cancellation rule.",
+      "sample": "48"
+    },
+    {
+      "name": "ruleSalon",
+      "description": "The salon's name trimmed, or \"the salon\" when it is blank.",
+      "sample": "Lea's Studio"
+    },
+    {
+      "name": "manageUrl",
+      "description": "The client's link to manage the booking; empty when there is none, which leaves out both buttons.",
+      "sample": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Booking confirmed at {{salonName}}",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Your booking is confirmed" },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your booking at {{salonName}} is confirmed."
+    },
+    { "type": "paragraph", "content": [{ "bold": "{{serviceName}}" }, ", {{when}}"] },
+    { "type": "paragraph", "content": "Address: {{address}}", "when": "address" },
+    { "type": "paragraph", "content": "Price: {{price}}" },
+    { "type": "paragraph", "content": "{{depositLine}}" },
+    {
+      "type": "note",
+      "content": "Free cancellation up to {{noticeHours}} hours before: your deposit is refunded. Later, or if you don't show up, it is kept. If {{ruleSalon}} cancels, your deposit is refunded in full.",
+      "when": "noticeHours"
+    },
+    {
+      "type": "button",
+      "label": "Manage my booking",
+      "url": "{{manageUrl}}",
+      "when": "manageUrl"
+    },
+    {
+      "type": "button",
+      "label": "Add to my calendar",
+      "url": "{{manageUrl}}.ics",
+      "when": "manageUrl"
+    }
+  ]
+}

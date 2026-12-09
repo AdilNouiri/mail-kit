@@ -28,8 +28,8 @@ function fillDeep(value: unknown, values: Readonly<Record<string, string>>): unk
 }
 
 /**
- * Renders a registry template (section 4.5): checks the values (F9.3) and the theme (F9.5),
- * drops the `when` blocks, replaces each `{{name}}` once, then calls `renderMail`.
+ * Renders a registry template (section 4.5): checks the values (F9.3) and the theme and its
+ * language (F9.5), drops the `when` blocks, replaces each `{{name}}` once, then calls `renderMail`.
  * Throws `ContentError` with `field` `values.<name>` or `theme`, and every error of
  * `renderMail`.
  */
@@ -42,6 +42,12 @@ export function renderTemplate(
     throw new ContentError(
       "theme",
       `The template "${template.id}" is written for the theme "${template.theme}", not "${theme.id}".`,
+    );
+  }
+  if (theme.lang !== template.lang) {
+    throw new ContentError(
+      "theme",
+      `The template "${template.id}" is in "${template.lang}", but the theme "${theme.id}" is in "${theme.lang}".`,
     );
   }
   const declared = new Set(template.variables.map((variable) => variable.name));

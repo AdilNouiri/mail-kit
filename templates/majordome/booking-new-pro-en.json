@@ -1,0 +1,40 @@
+{
+  "id": "booking-new-pro-en",
+  "project": "majordome",
+  "name": "New booking (pro) (English)",
+  "description": "Sent to the pro when a client books online (F7.2), in English.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientName",
+      "description": "The client's first name, then the initial of the last name when known: \"Lea D.\".",
+      "sample": "Lea D."
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Gel manicure" },
+    {
+      "name": "depositLine",
+      "description": "The deposit's state: \"No deposit\", \"Deposit of €15 paid\", \"Deposit of €15 pending\", \"Deposit kept\", \"Deposit refunded\", \"Deposit of €15 being refunded\".",
+      "sample": "Deposit of €15 paid"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "New booking: {{clientName}}, {{when}}",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    { "type": "heading", "text": "New booking" },
+    { "type": "paragraph", "content": "{{clientName}} booked online, {{when}}." },
+    { "type": "paragraph", "content": [{ "bold": "{{serviceName}}" }] },
+    { "type": "paragraph", "content": "{{depositLine}}" },
+    { "type": "button", "label": "View the booking", "url": "{{detailUrl}}" }
+  ]
+}

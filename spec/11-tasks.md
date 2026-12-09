@@ -3,7 +3,7 @@
 T0 runs first and alone. Two tasks with no dependency between them never modify the same
 file.
 
-Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T26, T27; 18 = T25; 19 = T28.
+Waves: 0 = T0; 1 = T1, T2, T3; 2 = T4, T8; 3 = T5, T9; 4 = T6; 5 = T10; 6 = T11; 7 = T7; 8 = T12; 9 = T13; 10 = T14; 11 = T15; 12 = T16; 13 = T17; 14 = T17b, T18, T19; 15 = T20, T21; 16 = T22, T23, T24; 17 = T26, T27; 18 = T25; 19 = T28; 20 = T29.
 
 M3 (the studio) starts at T17, which plays T0's role for it: it freezes the new types,
 the studio server's route registry and the test helpers, so that T18 to T24 never share a
@@ -41,6 +41,7 @@ file.
 | T26 | 17 |
 | T27 | 17 |
 | T28 | 19 |
+| T29 | 20 |
 
 ### T0 — Skeleton, tooling and frozen interfaces
 
@@ -791,3 +792,20 @@ point; the review file is quoted where a task needs its measurements.
   is made by the loop after the integration pull request merges.
 - **Criterion**: `VERSION` `0.2.0` everywhere; the README example runs as a case of
   `test/consumers/node/templates.test.mjs`; `heavy npm run check` green.
+
+### T29 — English Majordome mails and release 0.3.0 (M3)
+
+- **Depends on**: T25
+- **Files**: `src/themes/majordome.ts`, `src/themes/index.ts`, `src/render-template.ts`, `src/templates/majordome.ts`, `templates/majordome/*-en.json`, `studio/routes/render.ts`, `test/majordome-en.test.ts`, `test/templates.test.ts`, `test/templates-majordome.test.ts`, `spec/03-features.md`, `spec/06-api.md`, `spec/11-tasks.md`, `spec/decisions/T29.md`, `README.md`, `CHANGELOG.md`, `src/types.ts`, `package.json`, `package-lock.json`, `test/clients/apple-mail/eml/`
+- **Agent**: `implementer` (sonnet, effort medium)
+- **Priority**: high
+- **Estimate**: M
+- **Covers**: F9
+- **Content**: Majordome's English mails (prerequisite P1 of the Majordome app's
+  English task T16): the `majordomeEn` theme (same id, `lang` `en`, English footer),
+  `builtInThemeFor(id, lang)`, the language check of `renderTemplate` (F9.5), ten `-en`
+  templates with the variables of their French twins, the studio picking the theme by
+  the template's language, version `0.3.0`.
+- **Criterion**: every `-en` template renders with `majordomeEn` and its samples with no
+  French text; the French mails render as before; an `en` template with the French
+  theme throws a `ContentError` on `theme`; `heavy npm run check` green.

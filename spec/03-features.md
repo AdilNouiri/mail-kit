@@ -368,7 +368,10 @@ Acceptance criteria:
 5. **Theme must match.** Given the template's `theme` `majordome` and a `Theme` whose
    `id` is `dream-studio`, when `renderTemplate` runs, then it throws a `ContentError`
    whose `field` is `theme`; a theme made by `defineTheme` from the `majordome` input
-   with another footer is accepted.
+   with another footer is accepted. The theme's `lang` must also equal the template's
+   `lang`: an `en` template with the French `majordome` theme throws a `ContentError`
+   whose `field` is `theme`, and renders with `majordomeEn`, which keeps the id
+   `majordome` (decision log T29).
 6. **Files compile to modules.** Given `templates/<project>/*.json`, when
    `node scripts/build-templates.ts` runs, then `src/templates/<project>.ts` exports each
    template as a typed constant (camel case of its `id`) and a `templates` array, and

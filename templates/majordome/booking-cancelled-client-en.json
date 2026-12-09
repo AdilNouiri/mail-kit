@@ -1,0 +1,43 @@
+{
+  "id": "booking-cancelled-client-en",
+  "project": "majordome",
+  "name": "Booking cancelled (client) (English)",
+  "description": "Sent to the client when a booking is cancelled, by either side (F7.4), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Lea" },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Lea's Studio" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Gel manicure" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "refundAmount",
+      "description": "The deposit, \"€15\", when Stripe refunds it (refund pending or refunded); empty otherwise, which leaves out the refund line.",
+      "sample": "€15"
+    },
+    {
+      "name": "keptAmount",
+      "description": "The deposit, \"€15\", when the salon keeps it; empty otherwise, which leaves out the \"kept\" line.",
+      "sample": ""
+    }
+  ],
+  "subject": "Booking cancelled",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Your booking is cancelled" },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your booking at {{salonName}} ({{serviceName}}, {{when}}) is cancelled."
+    },
+    {
+      "type": "paragraph",
+      "content": "Your {{refundAmount}} deposit is being refunded: allow 5 to 10 business days.",
+      "when": "refundAmount"
+    },
+    { "type": "paragraph", "content": "Your deposit is kept.", "when": "keptAmount" }
+  ]
+}

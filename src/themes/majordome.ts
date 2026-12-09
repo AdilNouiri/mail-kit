@@ -49,3 +49,16 @@ export const majordomeInput: ThemeInput = {
 };
 
 export const majordome: Theme = defineTheme(majordomeInput);
+
+export const majordomeEnInput: ThemeInput = {
+  ...majordomeInput,
+  lang: "en",
+  footer: {
+    reason:
+      "You are receiving this email because someone asked to sign in to Majordome with this address.",
+    legal: "Majordome · majordomeapp.fr",
+    link: { label: "Privacy", url: "https://majordomeapp.fr/en/confidentialite/" },
+  },
+};
+
+export const majordomeEn: Theme = defineTheme(majordomeEnInput);

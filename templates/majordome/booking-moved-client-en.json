@@ -1,0 +1,57 @@
+{
+  "id": "booking-moved-client-en",
+  "project": "majordome",
+  "name": "Booking moved (client) (English)",
+  "description": "Sent to the client when a booking moves to another time (F7.3), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Lea" },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Lea's Studio" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Gel manicure" },
+    {
+      "name": "previousWhen",
+      "description": "The start before the move, Paris time; empty when unknown, which leaves out the \"Before\" line.",
+      "sample": "Tuesday 1 December at 9:30 am"
+    },
+    {
+      "name": "when",
+      "description": "The new start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "address",
+      "description": "The salon's address; empty when it has none, which leaves out the address line.",
+      "sample": "12 rue des Lilas, 75011 Paris"
+    },
+    {
+      "name": "manageUrl",
+      "description": "The client's link to manage the booking; empty when there is none, which leaves out both buttons.",
+      "sample": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Booking moved",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Your booking has moved" },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your booking at {{salonName}} ({{serviceName}}) has a new time."
+    },
+    { "type": "paragraph", "content": "Before: {{previousWhen}}", "when": "previousWhen" },
+    { "type": "paragraph", "content": [{ "bold": "Now: {{when}}" }] },
+    { "type": "paragraph", "content": "Address: {{address}}", "when": "address" },
+    {
+      "type": "button",
+      "label": "Manage my booking",
+      "url": "{{manageUrl}}",
+      "when": "manageUrl"
+    },
+    {
+      "type": "button",
+      "label": "Add to my calendar",
+      "url": "{{manageUrl}}.ics",
+      "when": "manageUrl"
+    }
+  ]
+}
