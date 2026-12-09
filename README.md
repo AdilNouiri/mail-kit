@@ -11,7 +11,7 @@ Each release is a Git tag with the compiled `dist/` committed, so npm installs i
 GitHub with no build step and no install script:
 
 ```sh
-npm install github:AdilNouiri/mail-kit#v0.2.0
+npm install github:AdilNouiri/mail-kit#v0.3.0
 ```
 
 The package ships ES modules with types. Its exports:
@@ -84,7 +84,12 @@ since mail-hub's Templates link and the Chrome app open that address). Log:
 
 ## Themes
 
-`majordome` and `dream-studio` are built in. For another tool, build a theme with
+`majordome` and `dream-studio` are built in; `majordomeEn` (`mail-kit/themes/majordome`) is
+the English variant of `majordome` (same id and design, English footer), and
+`builtInThemeFor(id, lang)` (`mail-kit/themes/index`) returns the built-in theme of an id
+and language. The `majordome` registry holds each mail in French and, as `<id>-en`, in
+English; render an `en` template with `majordomeEn`, since `renderTemplate` refuses a theme
+whose language differs from the template's. For another tool, build a theme with
 `defineTheme(input)`: it validates the colours (WCAG contrast, light and dark), fonts, logo
 and footer, and throws a `ThemeError` that names the faulty path. The result is frozen.
 

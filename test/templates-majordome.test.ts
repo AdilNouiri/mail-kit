@@ -47,10 +47,11 @@ describe("F9.9 Majordome's mails seeded", () => {
     const ids = readdirSync(registry)
       .filter((f) => f.endsWith(".json"))
       .map((f) => f.replace(/\.json$/, ""))
+      .filter((id) => !id.endsWith("-en"))
       .sort();
     expect(loaded.map((f) => f.template).sort()).toEqual(ids);
     for (const fixture of loaded) expect(fixture.cases.length).toBeGreaterThan(0);
-    expect([...byId.keys()].sort()).toEqual(ids);
+    expect([...byId.keys()].filter((id) => !id.endsWith("-en")).sort()).toEqual(ids);
   });
 
   it.each(cases)("%s renders as the code mail", (_, id, c) => {

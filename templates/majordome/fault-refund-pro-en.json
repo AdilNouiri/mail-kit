@@ -1,0 +1,34 @@
+{
+  "id": "fault-refund-pro-en",
+  "project": "majordome",
+  "name": "Deposit refunded, slot not kept (pro) (English)",
+  "description": "Sent to the pro when a client's deposit payment arrived too late and is refunded (F13), in English.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Lea" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Gel manicure" },
+    { "name": "deposit", "description": "The deposit: \"€15\", \"€12.50\".", "sample": "€15" },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "Deposit refunded to {{clientFirstName}}",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    { "type": "heading", "text": "Deposit refunded" },
+    {
+      "type": "paragraph",
+      "content": "{{clientFirstName}}'s payment arrived too late: the slot on {{when}} ({{serviceName}}) was not kept."
+    },
+    { "type": "paragraph", "content": "Their {{deposit}} deposit is being refunded." },
+    { "type": "button", "label": "View the booking", "url": "{{detailUrl}}" }
+  ]
+}

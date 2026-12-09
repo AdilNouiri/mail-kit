@@ -1,7 +1,7 @@
 import { contrastRatio } from "../../src/contrast.ts";
 import { renderTemplate } from "../../src/render-template.ts";
-import { builtInThemes } from "../../src/themes/index.ts";
-import { ContentError, type Template, type Theme } from "../../src/types.ts";
+import { builtInThemeFor, builtInThemes } from "../../src/themes/index.ts";
+import { type BuiltInThemeId, ContentError, type Template, type Theme } from "../../src/types.ts";
 import { jsonResponse, type Route, StudioError } from "../types.ts";
 
 export interface ContrastPair {
@@ -148,7 +148,8 @@ export function renderForViewer(
   const themeId: unknown = template.theme;
   const theme =
     typeof themeId === "string" && Object.hasOwn(builtInThemes, themeId)
-      ? builtInThemes[themeId as keyof typeof builtInThemes]
+      ? (builtInThemeFor(themeId as BuiltInThemeId, template.lang) ??
+        builtInThemes[themeId as BuiltInThemeId])
       : undefined;
   if (theme === undefined) {
     return {

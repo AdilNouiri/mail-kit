@@ -1,0 +1,37 @@
+{
+  "id": "refund-failed-pro-en",
+  "project": "majordome",
+  "name": "Refund failed (pro) (English)",
+  "description": "Sent to the pro when Stripe could not refund a deposit (F13), in English.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    { "name": "deposit", "description": "The deposit: \"€15\", \"€12.50\".", "sample": "€15" },
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Lea" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Gel manicure" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "A refund could not be made",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    { "type": "heading", "text": "A refund could not be made" },
+    {
+      "type": "paragraph",
+      "content": "Stripe could not refund {{clientFirstName}}'s {{deposit}} deposit ({{serviceName}}, {{when}})."
+    },
+    {
+      "type": "paragraph",
+      "content": "Majordome retries every day for 7 days. You can also retry from the booking."
+    },
+    { "type": "button", "label": "View the booking", "url": "{{detailUrl}}" }
+  ]
+}

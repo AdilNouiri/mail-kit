@@ -1,0 +1,31 @@
+{
+  "id": "fault-refund-client-en",
+  "project": "majordome",
+  "name": "Slot not kept (client) (English)",
+  "description": "Sent to the client when the deposit payment arrived too late and is refunded (F13), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Lea" },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    { "name": "salonName", "description": "The salon's name as the pro wrote it.", "sample": "Lea's Studio" },
+    { "name": "deposit", "description": "The deposit: \"€15\", \"€12.50\".", "sample": "€15" }
+  ],
+  "subject": "Slot not kept, deposit refunded",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    { "type": "heading", "text": "Your slot was not kept" },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your payment arrived too late: the slot on {{when}} at {{salonName}} was not kept."
+    },
+    {
+      "type": "paragraph",
+      "content": "Your {{deposit}} deposit is being refunded: allow 5 to 10 business days."
+    }
+  ]
+}

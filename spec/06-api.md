@@ -13,8 +13,10 @@ signatures below are frozen in T0 (`src/types.ts`, `src/index.ts`).
 | `mail-kit` → `renderText` | `(theme: Theme, content: MailContent) => string` | the same `ContentError` and `ThemeError` as `renderMail`, from the same content checks (F2.12); exported for tests |
 | `mail-kit` → types | `Theme`, `ThemeInput`, `MailContent`, `Block`, `Inline`, `RenderedMail`, `ThemeError`, `ContentError`, `VERSION` | — |
 | `mail-kit/themes/majordome` | `export const majordome: Theme` | — |
+| `mail-kit/themes/majordome` (T29) | `export const majordomeEn: Theme` (id `majordome`, `lang` `en`, English footer), `export const majordomeEnInput: ThemeInput` | — |
 | `mail-kit/themes/dream-studio` | `export const dreamStudio: Theme` | — |
-| `mail-kit` → `renderTemplate` (M3) | `(theme: Theme, template: Template, values: Record<string, string>) => RenderedMail` | `ContentError` with `field` `values.<name>` (F9.3) or `theme` (F9.5), and every error of `renderMail` |
+| `mail-kit/themes/index` (T29) | `builtInThemeFor(id: BuiltInThemeId, lang: Lang): Theme \| undefined`: the built-in theme of that id whose `lang` matches (`majordome` fr, `majordome` en, `dream-studio` en); `builtInThemes` is unchanged | — |
+| `mail-kit` → `renderTemplate` (M3) | `(theme: Theme, template: Template, values: Record<string, string>) => RenderedMail` | `ContentError` with `field` `values.<name>` (F9.3) or `theme` (F9.5: another theme id, or a theme whose `lang` differs from the template's), and every error of `renderMail` |
 | `mail-kit` → types (M3) | `Template`, `TemplateBlock`, `TemplateVariable` | — |
 | `mail-kit/templates/<project>` (M3) | `export const <camelCaseId>: Template` per template, `export const templates: readonly Template[]` | — |
 | `mail-kit/samples` | `export const samples: Record<"magic-link" \| "code" \| "notice", (lang) => MailContent>` | — |

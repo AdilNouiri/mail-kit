@@ -64,6 +64,69 @@ export const bookingCancelledClient: Template = {
   ]
 };
 
+export const bookingCancelledClientEn: Template = {
+  "id": "booking-cancelled-client-en",
+  "project": "majordome",
+  "name": "Booking cancelled (client) (English)",
+  "description": "Sent to the client when a booking is cancelled, by either side (F7.4), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "salonName",
+      "description": "The salon's name as the pro wrote it.",
+      "sample": "Lea's Studio"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "refundAmount",
+      "description": "The deposit, \"€15\", when Stripe refunds it (refund pending or refunded); empty otherwise, which leaves out the refund line.",
+      "sample": "€15"
+    },
+    {
+      "name": "keptAmount",
+      "description": "The deposit, \"€15\", when the salon keeps it; empty otherwise, which leaves out the \"kept\" line.",
+      "sample": ""
+    }
+  ],
+  "subject": "Booking cancelled",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Your booking is cancelled"
+    },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your booking at {{salonName}} ({{serviceName}}, {{when}}) is cancelled."
+    },
+    {
+      "type": "paragraph",
+      "content": "Your {{refundAmount}} deposit is being refunded: allow 5 to 10 business days.",
+      "when": "refundAmount"
+    },
+    {
+      "type": "paragraph",
+      "content": "Your deposit is kept.",
+      "when": "keptAmount"
+    }
+  ]
+};
+
 export const bookingCancelledPro: Template = {
   "id": "booking-cancelled-pro",
   "project": "majordome",
@@ -127,6 +190,74 @@ export const bookingCancelledPro: Template = {
     {
       "type": "button",
       "label": "Voir le rendez-vous",
+      "url": "{{detailUrl}}"
+    }
+  ]
+};
+
+export const bookingCancelledProEn: Template = {
+  "id": "booking-cancelled-pro-en",
+  "project": "majordome",
+  "name": "Booking cancelled (pro) (English)",
+  "description": "Sent to the pro when the client cancels a booking (F7.4), in English; never when the pro cancelled it.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "refundAmount",
+      "description": "The deposit, \"€15\", when Stripe refunds it (refund pending or refunded); empty otherwise, which leaves out the refund line.",
+      "sample": "€15"
+    },
+    {
+      "name": "keptAmount",
+      "description": "The deposit, \"€15\", when the salon keeps it; empty otherwise, which leaves out the \"kept\" line.",
+      "sample": ""
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "{{clientFirstName}} cancelled their booking",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Booking cancelled"
+    },
+    {
+      "type": "paragraph",
+      "content": "{{clientFirstName}} cancelled their booking: {{serviceName}}, {{when}}. The slot is free again."
+    },
+    {
+      "type": "paragraph",
+      "content": "Their {{refundAmount}} deposit is being refunded.",
+      "when": "refundAmount"
+    },
+    {
+      "type": "paragraph",
+      "content": "Their {{keptAmount}} deposit is kept.",
+      "when": "keptAmount"
+    },
+    {
+      "type": "button",
+      "label": "View the booking",
       "url": "{{detailUrl}}"
     }
   ]
@@ -244,6 +375,118 @@ export const bookingConfirmed: Template = {
   ]
 };
 
+export const bookingConfirmedEn: Template = {
+  "id": "booking-confirmed-en",
+  "project": "majordome",
+  "name": "Booking confirmed (client) (English)",
+  "description": "Sent to the client when a booking is confirmed (F7.1), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "salonName",
+      "description": "The salon's name as the pro wrote it.",
+      "sample": "Lea's Studio"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "address",
+      "description": "The salon's address; empty when it has none, which leaves out the address line.",
+      "sample": "12 rue des Lilas, 75011 Paris"
+    },
+    {
+      "name": "price",
+      "description": "The service's price: \"€45\", \"€12.50\".",
+      "sample": "€45"
+    },
+    {
+      "name": "depositLine",
+      "description": "The deposit's state: \"No deposit\", \"Deposit of €15 paid\", \"Deposit of €15 pending\", \"Deposit kept\", \"Deposit refunded\", \"Deposit of €15 being refunded\".",
+      "sample": "Deposit of €15 paid"
+    },
+    {
+      "name": "noticeHours",
+      "description": "The free-cancellation notice in hours; empty when the booking has no deposit, which leaves out the cancellation rule.",
+      "sample": "48"
+    },
+    {
+      "name": "ruleSalon",
+      "description": "The salon's name trimmed, or \"the salon\" when it is blank.",
+      "sample": "Lea's Studio"
+    },
+    {
+      "name": "manageUrl",
+      "description": "The client's link to manage the booking; empty when there is none, which leaves out both buttons.",
+      "sample": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Booking confirmed at {{salonName}}",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Your booking is confirmed"
+    },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your booking at {{salonName}} is confirmed."
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "bold": "{{serviceName}}"
+        },
+        ", {{when}}"
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "Address: {{address}}",
+      "when": "address"
+    },
+    {
+      "type": "paragraph",
+      "content": "Price: {{price}}"
+    },
+    {
+      "type": "paragraph",
+      "content": "{{depositLine}}"
+    },
+    {
+      "type": "note",
+      "content": "Free cancellation up to {{noticeHours}} hours before: your deposit is refunded. Later, or if you don't show up, it is kept. If {{ruleSalon}} cancels, your deposit is refunded in full.",
+      "when": "noticeHours"
+    },
+    {
+      "type": "button",
+      "label": "Manage my booking",
+      "url": "{{manageUrl}}",
+      "when": "manageUrl"
+    },
+    {
+      "type": "button",
+      "label": "Add to my calendar",
+      "url": "{{manageUrl}}.ics",
+      "when": "manageUrl"
+    }
+  ]
+};
+
 export const bookingMovedClient: Template = {
   "id": "booking-moved-client",
   "project": "majordome",
@@ -332,6 +575,94 @@ export const bookingMovedClient: Template = {
   ]
 };
 
+export const bookingMovedClientEn: Template = {
+  "id": "booking-moved-client-en",
+  "project": "majordome",
+  "name": "Booking moved (client) (English)",
+  "description": "Sent to the client when a booking moves to another time (F7.3), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "salonName",
+      "description": "The salon's name as the pro wrote it.",
+      "sample": "Lea's Studio"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "previousWhen",
+      "description": "The start before the move, Paris time; empty when unknown, which leaves out the \"Before\" line.",
+      "sample": "Tuesday 1 December at 9:30 am"
+    },
+    {
+      "name": "when",
+      "description": "The new start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "address",
+      "description": "The salon's address; empty when it has none, which leaves out the address line.",
+      "sample": "12 rue des Lilas, 75011 Paris"
+    },
+    {
+      "name": "manageUrl",
+      "description": "The client's link to manage the booking; empty when there is none, which leaves out both buttons.",
+      "sample": "https://rdv.example.com/atelier-lea/rdv/booking-1.EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Booking moved",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Your booking has moved"
+    },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your booking at {{salonName}} ({{serviceName}}) has a new time."
+    },
+    {
+      "type": "paragraph",
+      "content": "Before: {{previousWhen}}",
+      "when": "previousWhen"
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "bold": "Now: {{when}}"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "Address: {{address}}",
+      "when": "address"
+    },
+    {
+      "type": "button",
+      "label": "Manage my booking",
+      "url": "{{manageUrl}}",
+      "when": "manageUrl"
+    },
+    {
+      "type": "button",
+      "label": "Add to my calendar",
+      "url": "{{manageUrl}}.ics",
+      "when": "manageUrl"
+    }
+  ]
+};
+
 export const bookingMovedPro: Template = {
   "id": "booking-moved-pro",
   "project": "majordome",
@@ -393,6 +724,72 @@ export const bookingMovedPro: Template = {
     {
       "type": "button",
       "label": "Voir le rendez-vous",
+      "url": "{{detailUrl}}"
+    }
+  ]
+};
+
+export const bookingMovedProEn: Template = {
+  "id": "booking-moved-pro-en",
+  "project": "majordome",
+  "name": "Booking moved (pro) (English)",
+  "description": "Sent to the pro when the client moves a booking (F7.3), in English; never when the pro moved it.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "previousWhen",
+      "description": "The start before the move, Paris time; empty when unknown, which leaves out the \"Before\" line.",
+      "sample": "Tuesday 1 December at 9:30 am"
+    },
+    {
+      "name": "when",
+      "description": "The new start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "{{clientFirstName}} moved their booking",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Booking moved"
+    },
+    {
+      "type": "paragraph",
+      "content": "{{clientFirstName}} moved their booking: {{serviceName}}."
+    },
+    {
+      "type": "paragraph",
+      "content": "Before: {{previousWhen}}",
+      "when": "previousWhen"
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "bold": "Now: {{when}}"
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "label": "View the booking",
       "url": "{{detailUrl}}"
     }
   ]
@@ -463,6 +860,71 @@ export const bookingNewPro: Template = {
   ]
 };
 
+export const bookingNewProEn: Template = {
+  "id": "booking-new-pro-en",
+  "project": "majordome",
+  "name": "New booking (pro) (English)",
+  "description": "Sent to the pro when a client books online (F7.2), in English.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientName",
+      "description": "The client's first name, then the initial of the last name when known: \"Lea D.\".",
+      "sample": "Lea D."
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "depositLine",
+      "description": "The deposit's state: \"No deposit\", \"Deposit of €15 paid\", \"Deposit of €15 pending\", \"Deposit kept\", \"Deposit refunded\", \"Deposit of €15 being refunded\".",
+      "sample": "Deposit of €15 paid"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "New booking: {{clientName}}, {{when}}",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "New booking"
+    },
+    {
+      "type": "paragraph",
+      "content": "{{clientName}} booked online, {{when}}."
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "bold": "{{serviceName}}"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "{{depositLine}}"
+    },
+    {
+      "type": "button",
+      "label": "View the booking",
+      "url": "{{detailUrl}}"
+    }
+  ]
+};
+
 export const faultRefundClient: Template = {
   "id": "fault-refund-client",
   "project": "majordome",
@@ -506,6 +968,53 @@ export const faultRefundClient: Template = {
     {
       "type": "paragraph",
       "content": "Votre acompte de {{deposit}} vous est remboursé : comptez 5 à 10 jours ouvrés."
+    }
+  ]
+};
+
+export const faultRefundClientEn: Template = {
+  "id": "fault-refund-client-en",
+  "project": "majordome",
+  "name": "Slot not kept (client) (English)",
+  "description": "Sent to the client when the deposit payment arrived too late and is refunded (F13), in English; not sent when the client gave no address.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "salonName",
+      "description": "The salon's name as the pro wrote it.",
+      "sample": "Lea's Studio"
+    },
+    {
+      "name": "deposit",
+      "description": "The deposit: \"€15\", \"€12.50\".",
+      "sample": "€15"
+    }
+  ],
+  "subject": "Slot not kept, deposit refunded",
+  "footerReason": "You are receiving this email because a booking was made with this address on Majordome.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Your slot was not kept"
+    },
+    {
+      "type": "paragraph",
+      "content": "Hello {{clientFirstName}}, your payment arrived too late: the slot on {{when}} at {{salonName}} was not kept."
+    },
+    {
+      "type": "paragraph",
+      "content": "Your {{deposit}} deposit is being refunded: allow 5 to 10 business days."
     }
   ]
 };
@@ -567,6 +1076,63 @@ export const faultRefundPro: Template = {
   ]
 };
 
+export const faultRefundProEn: Template = {
+  "id": "fault-refund-pro-en",
+  "project": "majordome",
+  "name": "Deposit refunded, slot not kept (pro) (English)",
+  "description": "Sent to the pro when a client's deposit payment arrived too late and is refunded (F13), in English.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "deposit",
+      "description": "The deposit: \"€15\", \"€12.50\".",
+      "sample": "€15"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "Deposit refunded to {{clientFirstName}}",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Deposit refunded"
+    },
+    {
+      "type": "paragraph",
+      "content": "{{clientFirstName}}'s payment arrived too late: the slot on {{when}} ({{serviceName}}) was not kept."
+    },
+    {
+      "type": "paragraph",
+      "content": "Their {{deposit}} deposit is being refunded."
+    },
+    {
+      "type": "button",
+      "label": "View the booking",
+      "url": "{{detailUrl}}"
+    }
+  ]
+};
+
 export const magicLink: Template = {
   "id": "magic-link",
   "project": "majordome",
@@ -600,6 +1166,43 @@ export const magicLink: Template = {
     {
       "type": "note",
       "content": "Le lien est valable 15 minutes et ne sert qu'une fois. Vous n'avez rien demandé ? Ignorez cet e-mail, rien ne sera créé."
+    }
+  ]
+};
+
+export const magicLinkEn: Template = {
+  "id": "magic-link-en",
+  "project": "majordome",
+  "name": "Sign-in link (English)",
+  "description": "Sent when a pro asks to sign in to the Majordome app (F1.8), in English; the link is valid 15 minutes, once.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "url",
+      "description": "The one-time sign-in link.",
+      "sample": "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234"
+    }
+  ],
+  "subject": "Your Majordome sign-in link",
+  "preheader": "Valid for 15 minutes, one use only.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Your sign-in link"
+    },
+    {
+      "type": "paragraph",
+      "content": "Hello, tap the button to open your Majordome space."
+    },
+    {
+      "type": "button",
+      "label": "Sign in",
+      "url": "{{url}}"
+    },
+    {
+      "type": "note",
+      "content": "The link is valid for 15 minutes and works once. Didn't ask for it? Ignore this email, nothing will be created."
     }
   ]
 };
@@ -661,4 +1264,61 @@ export const refundFailedPro: Template = {
   ]
 };
 
-export const templates: readonly Template[] = [bookingCancelledClient, bookingCancelledPro, bookingConfirmed, bookingMovedClient, bookingMovedPro, bookingNewPro, faultRefundClient, faultRefundPro, magicLink, refundFailedPro];
+export const refundFailedProEn: Template = {
+  "id": "refund-failed-pro-en",
+  "project": "majordome",
+  "name": "Refund failed (pro) (English)",
+  "description": "Sent to the pro when Stripe could not refund a deposit (F13), in English.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    {
+      "name": "deposit",
+      "description": "The deposit: \"€15\", \"€12.50\".",
+      "sample": "€15"
+    },
+    {
+      "name": "clientFirstName",
+      "description": "The client's first name.",
+      "sample": "Lea"
+    },
+    {
+      "name": "serviceName",
+      "description": "The service booked.",
+      "sample": "Gel manicure"
+    },
+    {
+      "name": "when",
+      "description": "The start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "A refund could not be made",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "A refund could not be made"
+    },
+    {
+      "type": "paragraph",
+      "content": "Stripe could not refund {{clientFirstName}}'s {{deposit}} deposit ({{serviceName}}, {{when}})."
+    },
+    {
+      "type": "paragraph",
+      "content": "Majordome retries every day for 7 days. You can also retry from the booking."
+    },
+    {
+      "type": "button",
+      "label": "View the booking",
+      "url": "{{detailUrl}}"
+    }
+  ]
+};
+
+export const templates: readonly Template[] = [bookingCancelledClient, bookingCancelledClientEn, bookingCancelledPro, bookingCancelledProEn, bookingConfirmed, bookingConfirmedEn, bookingMovedClient, bookingMovedClientEn, bookingMovedPro, bookingMovedProEn, bookingNewPro, bookingNewProEn, faultRefundClient, faultRefundClientEn, faultRefundPro, faultRefundProEn, magicLink, magicLinkEn, refundFailedPro, refundFailedProEn];

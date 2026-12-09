@@ -1,0 +1,39 @@
+{
+  "id": "booking-moved-pro-en",
+  "project": "majordome",
+  "name": "Booking moved (pro) (English)",
+  "description": "Sent to the pro when the client moves a booking (F7.3), in English; never when the pro moved it.",
+  "theme": "majordome",
+  "lang": "en",
+  "variables": [
+    { "name": "clientFirstName", "description": "The client's first name.", "sample": "Lea" },
+    { "name": "serviceName", "description": "The service booked.", "sample": "Gel manicure" },
+    {
+      "name": "previousWhen",
+      "description": "The start before the move, Paris time; empty when unknown, which leaves out the \"Before\" line.",
+      "sample": "Tuesday 1 December at 9:30 am"
+    },
+    {
+      "name": "when",
+      "description": "The new start, Paris time: \"Thursday 3 December at 2:00 pm\".",
+      "sample": "Thursday 3 December at 2:00 pm"
+    },
+    {
+      "name": "detailUrl",
+      "description": "The booking's page in the pro's agenda.",
+      "sample": "https://app.example.com/agenda/rdv/booking-1"
+    }
+  ],
+  "subject": "{{clientFirstName}} moved their booking",
+  "footerReason": "You are receiving this email because your bookings go through your Majordome agenda.",
+  "blocks": [
+    { "type": "heading", "text": "Booking moved" },
+    {
+      "type": "paragraph",
+      "content": "{{clientFirstName}} moved their booking: {{serviceName}}."
+    },
+    { "type": "paragraph", "content": "Before: {{previousWhen}}", "when": "previousWhen" },
+    { "type": "paragraph", "content": [{ "bold": "Now: {{when}}" }] },
+    { "type": "button", "label": "View the booking", "url": "{{detailUrl}}" }
+  ]
+}

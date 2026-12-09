@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkTemplate } from "../scripts/template-check.ts";
 import { renderTemplate } from "../src/render-template.ts";
-import { builtInThemes } from "../src/themes/index.ts";
-import type { Template } from "../src/types.ts";
+import { builtInThemeFor } from "../src/themes/index.ts";
+import type { Template, Theme } from "../src/types.ts";
 import {
   assertAccessibleMarkup,
   assertDarkModeStatic,
@@ -41,7 +41,7 @@ describe("F9.7 every template renders", () => {
   it.each(registry.map((entry) => [entry.path, entry.template] as const))(
     "%s passes the F4 rules with its samples",
     (_, template) => {
-      const theme = builtInThemes[template.theme];
+      const theme = builtInThemeFor(template.theme, template.lang) as Theme;
       const values = Object.fromEntries(
         template.variables.map((variable) => [variable.name, variable.sample]),
       );
