@@ -35,7 +35,7 @@ the reference; read `spec/README.md` first.
   `title`) uses `escapeAttribute`.
 - Majordome bans the `style` attribute in its JSX: mail-kit returns strings, so a
   consumer never writes one.
-- No paid service: Resend's free plan covers the test sends (M2).
+- No paid service: Resend's free plan covers the test sends.
 
 ## Rules of the studio (`studio/`)
 
@@ -60,4 +60,4 @@ the reference; read `spec/README.md` first.
 
 Task worktrees live in `~/projects/platform/worktrees.noindex/mail-kit/<task>`; the
 integration branch is `claude/mail-kit`. `preview/`, `dist/` and `node_modules/` are
-ignored; `dist/` is committed only on a release commit (T6).
+ignored; `dist/` is committed only on a release commit.
