@@ -276,7 +276,7 @@ describe("F2.9 loopback http: accepted for local development", () => {
     expect(html).toContain(`<a href="${url}" class="mk-button"`);
     inOrder(html, [
       'class="mk-button"',
-      "Le bouton ne marche pas ? Copiez cette adresse dans votre navigateur :<br>",
+      "Le bouton ne marche pas ? Adresse à ouvrir dans un navigateur :<br>",
       `>${url}</a>`,
       "Or open",
       `>${url}</a>`,
@@ -353,7 +353,7 @@ describe("F2.5 button with fallback link", () => {
     const html = renderHtml(majordomeLike, magicLink);
     inOrder(html, [
       'class="mk-button"',
-      "Le bouton ne marche pas ? Copiez cette adresse dans votre navigateur :<br>",
+      "Le bouton ne marche pas ? Adresse à ouvrir dans un navigateur :<br>",
       `>${TOKEN_URL}</a>`,
     ]);
   });

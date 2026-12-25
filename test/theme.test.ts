@@ -423,11 +423,24 @@ describe("F1.8 only defined themes render (decision 15)", () => {
 describe("fixed strings (F2.5, F3)", () => {
   it("gives the fallback lead of F2.5 in each language", () => {
     expect(stringsFor("fr").fallbackLead).toBe(
-      "Le bouton ne marche pas ? Copiez cette adresse dans votre navigateur :",
+      "Le bouton ne marche pas ? Adresse à ouvrir dans un navigateur :",
     );
     expect(stringsFor("en").fallbackLead).toBe(
       "Button not working? Paste this address into your browser:",
     );
+  });
+
+  it("addresses the reader neither as vous nor as tu in the French lead (F2.5)", () => {
+    const words =
+      stringsFor("fr")
+        .fallbackLead.toLowerCase()
+        .match(/[\p{L}]+/gu) ?? [];
+    expect(words).toContain("bouton");
+    expect(
+      words.filter((word) =>
+        /^(vous|votre|vos|vôtres?|tu|te|toi|ton|ta|tes|tiens?|tiennes?)$|ez$/u.test(word),
+      ),
+    ).toEqual([]);
   });
 
   it("uses French spacing before the colon only in French", () => {
