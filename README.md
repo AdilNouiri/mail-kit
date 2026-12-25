@@ -150,9 +150,11 @@ The specification is in [`spec/`](spec/README.md).
 
 ## License
 
-[MIT](LICENSE), with two exceptions:
+[MIT](LICENSE), with three exceptions:
 
 - the Majordome and Dream Studio names and logos stay the property of their owner: replace
   them with your own theme;
 - the Figtree and Gloock fonts are under the SIL Open Font License 1.1, whose text sits next
-  to the font files.
+  to the font files;
+- the Lucide icons and the Basecoat and Tailwind CSS styles keep their own licenses, given in
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
