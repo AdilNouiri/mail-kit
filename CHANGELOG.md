@@ -69,7 +69,7 @@ with userinfo.
   longest line, counted in grapheme clusters (an emoji counts one).
 - Release: `scripts/release.ts` checks that CHANGELOG has the version's section and uses the
   releaser's identity without running `git config`.
-- `npm run send-test` sends one theme and sample through Resend to Claude's mailboxes.
+- `npm run send-test` sends one theme and sample through Resend to test mailboxes.
 - Mail clients checked, over the 6 built-in theme and sample pairs, without any mailbox
   (decision 14); screenshots are in the CCS verification report of F8
   (CCS report dc86cfbf-6dbf-4522-999f-0d8f80c29202):
@@ -80,7 +80,7 @@ with userinfo.
     window for the `.eml` files in the sandbox guest, so it is not a real renderer check.
   - Classic Outlook: not checked, covered only by the MSO rules of F4.2.
   - Rules and sources: `spec/decisions/T12.md`; recipes: `test/clients/`.
-- The 6 pairs were also sent through Resend to Claude's mailbox (`spec/decisions/T7.md`).
+- The 6 pairs were also sent through Resend to the test mailbox (`spec/decisions/T7.md`).
 
 ## 0.1.1
 

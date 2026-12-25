@@ -3,7 +3,6 @@
 - **Status**: approved (M3 amendment approved by the owner on 1 Dec 2026)
 - **Version**: 2026-12-01
 - **Repository**: public GitHub repository `mail-kit` (open question 1)
-- **Tracking**: https://app.notion.com/p/425f92e578b581b39803df7f9692760f
 
 mail-kit gives every tool of the owner the same transactional email design. A tool passes
 its theme (logo or wordmark, colours, fonts, footer) and a list of blocks; mail-kit hands

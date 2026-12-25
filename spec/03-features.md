@@ -291,8 +291,8 @@ is reported as emulated, never as passed in the real client. Milestone: M2.
 
 Acceptance criteria:
 
-1. **One command per pair.** Given `RESEND_API_KEY` in the environment (through
-   `vault run`), when `npm run send-test -- --theme majordome --sample magic-link --to <address>`
+1. **One command per pair.** Given `RESEND_API_KEY` in the environment,
+   when `npm run send-test -- --theme majordome --sample magic-link --to <address>`
    runs, then Resend answers 2xx and the command prints the message id, never the key.
 2. **Refuses without a key or an address.** Given no key or no `--to`, when it runs, then it
    exits 2 with the missing name and sends nothing.

@@ -58,6 +58,5 @@ the reference; read `spec/README.md` first.
 
 ## Worktrees
 
-Task worktrees live in `~/projects/platform/worktrees.noindex/mail-kit/<task>`; the
-integration branch is `claude/mail-kit`. `preview/`, `dist/` and `node_modules/` are
+The integration branch is `claude/mail-kit`. `preview/`, `dist/` and `node_modules/` are
 ignored; `dist/` is committed only on a release commit.

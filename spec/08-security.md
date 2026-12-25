@@ -1,14 +1,14 @@
 # 8. Security
 
 - **Authentication**: none; mail-kit is a library. The test-send command uses a Resend key
-  from the environment (`vault run`). The studio (M3) has no sign-in: it binds
+  from the environment. The studio (M3) has no sign-in: it binds
   `127.0.0.1` only and is never deployed, so only the owner's Mac reaches it.
 - **Authorization**: none in mail-kit. Who may receive which mail is the consumer's check.
 - **Personal data**: mail-kit sees the recipient's content only in memory while it renders,
   stores and logs nothing. Test sends go only to Claude's own mailboxes (F8, `--allow-any`
   needed otherwise); fixtures use `example.com` addresses.
 - **Secrets**: `RESEND_API_KEY` only, a sending-only key created for mail-kit, stored in
-  Claude's vault, never in the repository, a log or the command output.
+  a secret manager, never in the repository, a log or the command output.
 - **Main threats**:
   - Html injection through content (a user's name in a paragraph): every text is escaped
     (F2.3); there is no "raw html" block.

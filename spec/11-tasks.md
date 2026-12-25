@@ -178,7 +178,7 @@ file.
   neither the `0.1.1` section nor the version. In `package.json`, T7 only adds the
   `send-test` script line that `06-api.md` requires.
   Note (27 Nov 2026): the Gmail web, Apple Mail and Outlook checks (F8.3 to F8.5) move to
-  T12: Claude's vault mailbox (Cloudflare Email Routing) has no web client and no IMAP
+  T12: the test mailbox has no web client and no IMAP
   (`decisions/T7.md` D7, assumption 3). T7 keeps the script, its tests, the real sends
   and F8.1, F8.2 and F8.6.
 - **Criterion**: F8.1, F8.2 and F8.6 checked; F8.3 to F8.5 moved to T12; report sent;
@@ -595,7 +595,7 @@ point; the review file is quoted where a task needs its measurements.
 - **Priority**: medium
 - **Estimate**: L
 - **Explore first**: read Majordome's `app/src/features/auth/mail.tsx` and
-  `app/src/booking/mails.tsx` on its `main` branch (read only, `~/projects/ventures/majordome`),
+  `app/src/booking/mails.tsx` on its `main` branch (read only),
   and list each mail with its subject, preheader, blocks, footer reason and the parts
   computed in code.
 - **Covers**: F9
