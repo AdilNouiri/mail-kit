@@ -1,6 +1,6 @@
 # mail-kit
 
-One transactional email design for all the owner's tools, themed per tool. A tool passes
+One transactional email design for several products, themed per product. A product passes
 its theme (logo or wordmark, colours, fonts, footer) and a list of blocks; mail-kit hands
 back a finished `subject`, `html` and `text`, ready for any sender (Resend, SMTP). It runs
 in Cloudflare Workers and Node 22 or later, with no runtime dependency.
@@ -126,7 +126,7 @@ files match what `renderMail` produces; the check runs it last.
 
 ```sh
 npm install
-heavy npm run check
+npm run check
 ```
 
 Runs Biome, `tsc --noEmit`, the unit tests, the Worker consumer fixture (workerd, through
@@ -147,3 +147,14 @@ pushes only that tag. `main` never holds `dist/` and is never pushed. Bump `vers
 add the entry to `CHANGELOG.md`.
 
 The specification is in [`spec/`](spec/README.md).
+
+## License
+
+[MIT](LICENSE), with three exceptions:
+
+- the Majordome and Dream Studio names and logos stay the property of their owner: replace
+  them with your own theme;
+- the Figtree and Gloock fonts are under the SIL Open Font License 1.1, whose text sits next
+  to the font files;
+- the Lucide icons and the Basecoat and Tailwind CSS styles keep their own licenses, given in
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
