@@ -11,7 +11,7 @@ export interface Strings {
 
 const strings: Readonly<Record<Lang, Strings>> = {
   fr: {
-    fallbackLead: "Le bouton ne marche pas ? Copiez cette adresse dans votre navigateur :",
+    fallbackLead: "Le bouton ne marche pas ? Adresse à ouvrir dans un navigateur :",
     codeLabel: "Code",
     colon: " :",
   },

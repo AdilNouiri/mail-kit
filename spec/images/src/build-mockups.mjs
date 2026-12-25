@@ -122,7 +122,7 @@ const mails = {
       { type: "heading", text: "Votre lien de connexion" },
       { type: "paragraph", text: "Bonjour, touchez le bouton pour ouvrir votre espace Majordome." },
       { type: "button", label: "Me connecter", url: "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234" },
-      { type: "link", lead: "Le bouton ne marche pas ? Copiez cette adresse dans votre navigateur :", url: "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234" },
+      { type: "link", lead: "Le bouton ne marche pas ? Adresse à ouvrir dans un navigateur :", url: "https://app.example.com/auth/verify?token=EXAMPLE-TOKEN-1234" },
       { type: "note", text: "Le lien est valable 15 minutes et ne sert qu'une fois. Vous n'avez rien demandé ? Ignorez cet e-mail, rien ne sera créé." },
     ],
   },

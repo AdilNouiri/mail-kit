@@ -65,8 +65,9 @@ Acceptance criteria:
    button (a table cell with `bgcolor` and an `<a>` with padding) and, for Outlook, a VML
    `v:roundrect` inside `<!--[if mso]>` are output; unless `fallback: false`, a fallback
    link follows with the theme language's lead text (fr: « Le bouton ne marche pas ?
-   Copiez cette adresse dans votre navigateur : », en: "Button not working? Paste this
-   address into your browser:").
+   Adresse à ouvrir dans un navigateur : », en: "Button not working? Paste this address
+   into your browser:"). The French lead addresses nobody, neither "vous" nor "tu", so it
+   fits a consumer of either register.
 6. **Code block readable.** Given a code block `482913` with `group: 3`, when it renders,
    then the code shows as `482 913` in a monospace stack, and the cell's `aria-label` is
    `482913`, so a screen reader reads one code.

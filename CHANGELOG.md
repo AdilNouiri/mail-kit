@@ -3,6 +3,16 @@
 Every tag `v<major>.<minor>.<patch>` is listed here. A breaking change bumps the major and
 gives the migration; each release records which mail clients were checked (F8.6).
 
+## 0.3.1
+
+One French text changes; no breaking change.
+
+- The lead of the fallback link under a French button is now « Le bouton ne marche pas ?
+  Adresse à ouvrir dans un navigateur : ». It addresses the reader neither as "vous" nor
+  as "tu", so it fits a consumer that uses either (F2.5). The English lead is unchanged.
+- Mail clients: the `.eml` files are rewritten for the new text and version stamp; no new
+  client check.
+
 ## 0.3.0
 
 English Majordome mails. One stricter check, below.
